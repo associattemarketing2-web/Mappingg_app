@@ -29,6 +29,16 @@ export const TAB_ICON: Record<string, { on: IconName; off: IconName }> = {
   'SEO & Health': { on: 'analytics', off: 'analytics-outline' },
   Settings: { on: 'settings', off: 'settings-outline' },
   Profile: { on: 'person', off: 'person-outline' },
+  // Added on the website 17–26 Nov 2026.
+  'Map & Projects': { on: 'map', off: 'map-outline' },
+  'CRM & Leads': { on: 'chatbubbles', off: 'chatbubbles-outline' },
+  'Content & SEO': { on: 'newspaper', off: 'newspaper-outline' },
+  Subscriptions: { on: 'card', off: 'card-outline' },
+  'WhatsApp Inbox': { on: 'chatbox-ellipses', off: 'chatbox-ellipses-outline' },
+  'HR & Attendance': { on: 'time', off: 'time-outline' },
+  'My Attendance': { on: 'time', off: 'time-outline' },
+  'Event registrations': { on: 'ticket', off: 'ticket-outline' },
+  'Edit all details': { on: 'create', off: 'create-outline' },
 };
 // The website can rename or add tabs at any time (and labels may carry emoji
 // or counts), so anything not listed above is matched by keyword. A plain
@@ -50,6 +60,8 @@ const KEYWORD_ICON: [RegExp, { on: IconName; off: IconName }][] = [
   [/brochure|document|file|media|gallery|image/, { on: 'document-text', off: 'document-text-outline' }],
   [/payment|billing|invoice|plan|subscription/, { on: 'card', off: 'card-outline' }],
   [/favou?rite|saved|wishlist/, { on: 'heart', off: 'heart-outline' }],
+  [/attendance|leave|payroll|salary|\bhr\b/, { on: 'time', off: 'time-outline' }],
+  [/event|registration|ticket/, { on: 'ticket', off: 'ticket-outline' }],
   [/visit|schedule|calendar|booking/, { on: 'calendar', off: 'calendar-outline' }],
   [/setting|config|preference/, { on: 'settings', off: 'settings-outline' }],
   [/profile|me$|my account/, { on: 'person', off: 'person-outline' }],
@@ -103,4 +115,11 @@ export const SHORT_LABEL: Record<string, string> = {
   'Team & Administration': 'Team',
   Communication: 'WhatsApp',
   'Buyer leads': 'Buyers',
+  'CRM & Leads': 'Leads',
+  'Map & Projects': 'Map',
+  'Content & SEO': 'Content',
+  'HR & Attendance': 'HR',
+  'My Attendance': 'Attendance',
+  'WhatsApp Inbox': 'Inbox',
+  'Event registrations': 'Events',
 };

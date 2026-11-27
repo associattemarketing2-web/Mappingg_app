@@ -222,3 +222,18 @@ export async function fetchDeveloperDirectory(signal?: AbortSignal): Promise<Dev
     .map((r) => ({ id: str(r.id), name: str(r.name), logo: mediaUrl(r.logo, 200) }))
     .filter((d) => d.id && d.name);
 }
+
+/**
+ * Green certification per live pin number from each pin's Projects Intake
+ * record ({ "937": "IGBC certified · Gold rating" }) — website GET /api/map/green,
+ * used by the map's project card. Public, never counted against a plan.
+ */
+export async function fetchGreenByNumber(signal?: AbortSignal): Promise<Record<string, string>> {
+  const res = await apiRequest<{ data?: unknown }>('/api/map/green', { signal });
+  const data = res && typeof res === 'object' ? res.data : null;
+  const out: Record<string, string> = {};
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    for (const [k, v] of Object.entries(data as Row)) if (typeof v === 'string' && v.trim()) out[k] = v.trim();
+  }
+  return out;
+}

@@ -105,8 +105,8 @@ export default function ContactScreen() {
         </View>
       ) : null}
       <TextField label="Message" value={message} onChangeText={setMessage} multiline maxLength={4000} placeholder={CONTACT_PLACEHOLDER[subject]} />
-      <Checkbox checked={consentCall} onChange={setConsentCall} label="Associatte PropTech (Mappingg) may call me about matching projects." />
-      <Checkbox checked={consentWa} onChange={setConsentWa} label="Associatte PropTech (Mappingg) may message me on WhatsApp about matching projects." />
+      <Checkbox checked={consentCall} onChange={setConsentCall} label="Associatte Ai Technologies LLP (Mappingg) may call me about matching projects." />
+      <Checkbox checked={consentWa} onChange={setConsentWa} label="Associatte Ai Technologies LLP (Mappingg) may message me on WhatsApp about matching projects." />
       {error ? (
         <View style={styles.error} accessibilityRole="alert">
           <Text style={styles.errorText}>{error}</Text>

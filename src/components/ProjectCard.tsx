@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { listStatusLabel } from '@/constants/status';
 import { colors, fonts, radius, shadow } from '@/constants/theme';
 import { isFieldOn, shown } from '@/lib/fieldVisibility';
+import { configLabel } from '@/lib/unitKinds';
 import { useGuestGate } from '@/providers/GuestGateProvider';
 import { withWidth } from '@/services/publicData';
 import type { Pin } from '@/types/models';
@@ -43,7 +44,7 @@ export const ProjectCard = memo(function ProjectCard({ pin, right }: { pin: Pin;
         <View style={styles.chips}>
           {pin.status && isFieldOn(pin, 'status') ? <StatusBadge status={pin.status} label={listStatusLabel(pin.status)} /> : null}
           {pin.type && isFieldOn(pin, 'type') ? <Chip text={pin.type} /> : null}
-          {pin.configuration && isFieldOn(pin, 'configuration') ? <Chip text={pin.configuration} tone="green" /> : null}
+          {pin.configuration && isFieldOn(pin, 'configuration') ? <Chip text={configLabel(pin.configuration) || pin.configuration} tone="green" /> : null}
         </View>
         {shown(pin, 'price', pin.price) ? (
           <Text style={styles.price} numberOfLines={1}>

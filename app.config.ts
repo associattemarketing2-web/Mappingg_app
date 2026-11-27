@@ -63,6 +63,9 @@ const EAS_OWNER = 'mappingg';
 const EAS_PROJECT_ID = (EAS_PROJECT_ID_FROM_INIT || process.env.EAS_PROJECT_ID || '').trim();
 
 const LOCATION_REASON = 'Mappingg uses your location to show real estate projects near you on the map.';
+// HR & Attendance (website 26 Nov 2026): staff check in with a selfie in the panel. The camera is
+// only opened by that page, after the person taps check-in; nothing is recorded in the background.
+const CAMERA_REASON = 'Mappingg uses the camera only when you take the attendance selfie for HR check-in.';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -80,6 +83,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     infoPlist: {
       NSLocationWhenInUseUsageDescription: LOCATION_REASON,
+      NSCameraUsageDescription: CAMERA_REASON,
       ITSAppUsesNonExemptEncryption: false,
       // Razorpay checkout (subscriptions): lets it open the phone's UPI apps.
       LSApplicationQueriesSchemes: ['tez', 'phonepe', 'paytmmp', 'credpay', 'bhim'],
@@ -94,8 +98,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
     },
-    // Foreground location only ("Near me"). No background location.
-    permissions: ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION'],
+    // Foreground location only ("Near me", HR check-in). No background location.
+    // Camera: the HR attendance selfie in the staff panel (asked only when that page opens it).
+    permissions: ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.CAMERA'],
     // Template defaults the app never uses. "Draw over other apps" is kept only in
     // development builds (React Native dev tools); release builds don't ask for it.
     blockedPermissions: [

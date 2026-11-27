@@ -10,6 +10,9 @@ import { whatsappProjectUrl } from '@/constants/contact';
 import { mapStatusLabel } from '@/constants/status';
 import { colors, fonts, radius, shadow, TOUCH } from '@/constants/theme';
 import { isFieldOn, shown, visibleCustomFields } from '@/lib/fieldVisibility';
+import { cardGreen } from '@/lib/green';
+import { withSqft } from '@/lib/unitKinds';
+import { useMapGreen } from '@/hooks/usePublicData';
 import { youtubeId } from '@/lib/youtube';
 import { withWidth } from '@/services/publicData';
 import type { Pin } from '@/types/models';
@@ -37,7 +40,11 @@ export function PinSheet({ pin, onClose, onEnquire, onShare, onDetails, compare,
   const prefAsk = usePrefAsk();
   // A project card opened on the map counts towards the buyer's "What are you looking for?" prompt.
   useEffect(() => prefAsk.noteProject(pin.id), [pin.id, prefAsk]);
-  const configValue = [pin.configuration, pin.sqft].filter(Boolean).join(' · ');
+  // Green certification under the status (website 20 Nov 2026): from the pin itself,
+  // else its Projects Intake record — one small request, made when a card first opens.
+  const greenQ = useMapGreen(true);
+  const green = cardGreen(pin, greenQ.data);
+  const configValue = [pin.configuration, withSqft(pin.sqft)].filter(Boolean).join(' · ');
   const upcoming = pin.status === 'upcoming';
   const possession = upcoming ? (pin.launchDate ? `Launching: ${pin.launchDate}` : '') : pin.possessionTimeline ? `Possession: ${pin.possessionTimeline}` : '';
   const vid = youtubeId(pin.youtubeVideoUrl);
@@ -72,6 +79,14 @@ export function PinSheet({ pin, onClose, onEnquire, onShare, onDetails, compare,
               {isFieldOn(pin, 'status') ? <StatusBadge status={pin.status} label={mapStatusLabel(pin.status)} /> : null}
               {shown(pin, 'type', pin.type) ? <Chip text={pin.type} /> : null}
             </View>
+            {green ? (
+              <View style={styles.green} accessibilityLabel={`Green certification: ${green}`}>
+                <Ionicons name="leaf" size={14} color={colors.park} />
+                <Text style={styles.greenText} numberOfLines={2}>
+                  {green}
+                </Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -176,6 +191,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, color: colors.mapInk },
   meta: { marginTop: 2, fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  green: { marginTop: 8, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.park50, maxWidth: '100%' },
+  greenText: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 12, color: colors.park },
   details: { marginTop: 14, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, gap: 8 },
   row: {},
   rowLabel: { fontFamily: fonts.semibold, fontSize: 12, color: colors.goldDeep, textTransform: 'uppercase', letterSpacing: 0.4 },

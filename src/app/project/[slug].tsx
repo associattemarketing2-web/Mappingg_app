@@ -23,6 +23,8 @@ import { isFieldOn, reraNumbers, shown, uspPoints, visibleCustomFields } from '@
 import { displayPlaceName } from '@/lib/developerName';
 import { localitiesOf } from '@/lib/locality';
 import { projectFaqs, projectSummary, publicFacts } from '@/lib/projectMeta';
+import { cardGreen } from '@/lib/green';
+import { configLabel, withSqft } from '@/lib/unitKinds';
 import { reraRegistry } from '@/lib/rera';
 import { slugify } from '@/lib/slug';
 import { youtubeId } from '@/lib/youtube';
@@ -166,15 +168,18 @@ function ProjectBody({
   const reg = rera.length ? reraRegistry(rera[0]) : null;
   const pinUsp = uspPoints(pin);
   const usp = pinUsp.length ? pinUsp : qv?.highlights || [];
-  const about = pin.description || qv?.about || '';
+  // Drop the empty "()" left in descriptions whose RERA id was never filled in (website 22 Nov 2026).
+  const about = (pin.description || qv?.about || '').replace(/\s*\(\s*\)/g, '').trim();
+  const green = qv?.green || cardGreen(pin);
   const cover = withWidth(pin.image, 1000);
 
   const facts: [string, string][] = sold
     ? []
     : ([
         ['Starting price', shown(pin, 'price', pin.price)],
-        ['Configuration', shown(pin, 'configuration', pin.configuration)],
-        ['Carpet area', shown(pin, 'configuration', pin.sqft ? `${pin.sqft}${/sq/i.test(pin.sqft) ? '' : ' sq.ft'}` : '')],
+        // "3, 4 BHK · Penthouse": BHK sizes plus other unit types (website key facts, 18 Nov 2026).
+        ['Configuration', shown(pin, 'configuration', configLabel(pin.configuration) || pin.configuration)],
+        ['Carpet area', shown(pin, 'configuration', withSqft(pin.sqft))],
         pin.status === 'upcoming' ? ['Launch', shown(pin, 'possession', pin.launchDate)] : ['Possession', shown(pin, 'possession', pin.possessionTimeline)],
         ["What's available", pin.whatsAvailable],
       ] as [string, string][]).filter(([, v]) => v);
@@ -282,10 +287,10 @@ function ProjectBody({
         </View>
       ) : null}
 
-      {qv?.green ? (
+      {green ? (
         <View style={styles.green}>
           <Ionicons name="leaf" size={16} color={colors.park} />
-          <Text style={styles.greenText}>{qv.green}</Text>
+          <Text style={styles.greenText}>{green}</Text>
         </View>
       ) : null}
 

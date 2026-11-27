@@ -122,3 +122,19 @@ Same server, same rules: every plan, price, feature, limit, usage count and amou
 | Super admin → Subscriptions (plans, payments, refunds, coupons, reports, settings) | ✅ automatic (website panel in the app) |
 
 New native modules: `react-native-razorpay`, `expo-print` — a new build (APK / dev client) is needed.
+
+## Website changes of 17–26 Nov 2026, synced on 26 Nov 2026
+
+| Website change | App |
+|---|---|
+| Map card: green certification (IGBC / LEED / GRIHA / EDGE) under the status — from a public custom field, the project text, or `/api/map/green` | ✅ `PinSheet` + `src/lib/green.ts`; project page falls back to the same rule when the details panel has none |
+| Unit types other than BHK (Penthouse, Villa, Office, Jodi…) in the configuration label and the configurations FAQ | ✅ `src/lib/unitKinds.ts` (`configLabel`, `unitKinds`), project key facts, list cards, FAQ (`offeringText`) — 0 differences from the website on all 933 live pins |
+| Area shown with its unit once (`withSqft`) | ✅ pin card and project page |
+| “About” text without the empty “()” | ✅ project page |
+| Details panel (`/api/project-quickview`) no longer cached, so admin “Publish update” shows on the next open | ✅ refetched every time a project opens (last copy shown meanwhile) |
+| Developer: “Edit all details” (full project form, `/api/my/projects/full-edit`) | ✅ My projects → opens the form in the in-app browser; plan limits use the plan popup |
+| Password reset code by email | ✅ already synced 19 Nov |
+| Company name “Associatte Ai Technologies LLP” | ✅ contact-form consent text |
+| Super admin: HR & Attendance, Event registrations, WhatsApp Inbox, Pins Data, grouped nav | ✅ automatic (website panel); new tab icons / short labels; camera allowed in the panel for the HR check-in selfie (new build needed) |
+| `/api/db`: internal pin fields hidden from the public, operator filters refused | ✅ no change needed — the app never used them (checked live) |
+| Event page `/event`, app-launch banner, SEO / performance work, WhatsApp bot, DB guard, salary slips | ❌ website / back-office only |

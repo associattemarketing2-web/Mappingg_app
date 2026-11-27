@@ -1,6 +1,7 @@
+import { apiUrl } from '@/constants/config';
 import type { BuyerProfile, DeveloperNotification, DeveloperProject, EnquireResult, QuickView, UnitRow } from '@/types/models';
 import { apiRequest } from './api/client';
-import { isApiError } from './api/errors';
+import { ApiError, isApiError } from './api/errors';
 
 // Signed-in account features — the website's /api/my/* routes. The server
 // decides who may do what (buyer / agent / developer); the app only shows the
@@ -171,6 +172,20 @@ export async function updateMyProject(id: string, input: Partial<DeveloperProjec
 /** Developers can't delete: this asks the Mappingg team to delete it. */
 export async function requestProjectDelete(id: string): Promise<void> {
   await apiRequest('/api/my/projects', { method: 'DELETE', auth: true, query: { id } });
+}
+
+/**
+ * "Edit all details" (website developer panel, 18 Nov 2026): opens one of the
+ * developer's own projects in the full project form (/submit — every field:
+ * price, configuration, RERA, media, amenities…). The server checks ownership,
+ * editing access and the plan (402), and returns a one-time form address that
+ * works without the session. Saving there goes to the Mappingg team for review.
+ */
+export async function openFullEdit(id: string): Promise<string> {
+  const r = await apiRequest<{ data?: { url?: string } }>('/api/my/projects/full-edit', { method: 'POST', auth: true, body: { id } });
+  const url = r?.data?.url;
+  if (!url || !url.startsWith('/submit?')) throw new ApiError('parse', 'Could not open the full form. Please try again.');
+  return apiUrl(url);
 }
 
 export interface NotificationFeed {

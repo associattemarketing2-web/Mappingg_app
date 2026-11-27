@@ -332,6 +332,8 @@ export const PanelWebView = forwardRef<PanelWebViewHandle, Props>(function Panel
         mediaPlaybackRequiresUserAction
         allowsInlineMediaPlayback
         geolocationEnabled
+        // HR check-in selfie (getUserMedia) on the website's own pages only; the OS still asks once.
+        mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
         textZoom={100}
         overScrollMode="never"
         // A number, not "normal": Android passes the value straight to native code,

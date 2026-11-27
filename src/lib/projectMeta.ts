@@ -7,6 +7,7 @@ import type { Pin } from '@/types/models';
 import { displayDeveloperName } from './developerName';
 import { isFieldOn } from './fieldVisibility';
 import { reraNumber, reraRegistry } from './rera';
+import { unitKinds } from './unitKinds';
 
 /** The facts this text may use, after the admin's "Public Card Visibility" switches. */
 export interface ProjectFacts {
@@ -54,6 +55,16 @@ export function bhkLabel(configuration?: string): string {
   if (!list.length) return '';
   const parts = list.map(String);
   return (parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`) + ' BHK';
+}
+
+/**
+ * Everything the configuration offers, in plain words for FAQs (website:
+ * offeringText): "2 and 3 BHK homes, penthouses and office spaces". '' when it names nothing known.
+ */
+export function offeringText(configuration?: string): string {
+  const bhk = bhkLabel(configuration);
+  const parts = [bhk ? `${bhk} homes` : '', ...unitKinds(configuration).map((k) => k.plural)].filter(Boolean);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] || '';
 }
 
 function statusText(s?: string): string {
@@ -136,7 +147,7 @@ export function projectFaqs(p: ProjectFacts, locality: string, city: string): { 
   const name = p.title || 'this project';
   const price = realPrice(p.price);
   const rera = reraNumber(p.rera);
-  const bhk = bhkLabel(p.configuration);
+  const offers = offeringText(p.configuration);
   const possession = clean(p.possession);
   const status = statusText(p.status);
   const dev = clean(p.developer) ? displayDeveloperName(p.developer) : '';
@@ -146,7 +157,7 @@ export function projectFaqs(p: ProjectFacts, locality: string, city: string): { 
       : null,
     dev ? { q: `Who is the developer of ${name}?`, a: `${name} is developed by ${dev}.` } : null,
     price ? { q: `What is the price of ${name}?`, a: `The listed price of ${name} is ${price}. Prices change often, so confirm the current price sheet with the developer before you decide.` } : null,
-    bhk ? { q: `What configurations are available in ${name}?`, a: `${name} lists ${bhk} homes (${clean(p.configuration)}).` } : null,
+    offers ? { q: `What configurations are available in ${name}?`, a: `${name} offers ${offers} (${clean(p.configuration)}).` } : null,
     rera
       ? (() => {
           const reg = reraRegistry(rera);

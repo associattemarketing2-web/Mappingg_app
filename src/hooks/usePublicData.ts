@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { getQuickView } from '@/services/account';
-import { fetchDeveloperDirectory, fetchMapData, fetchPins } from '@/services/publicData';
+import { fetchDeveloperDirectory, fetchGreenByNumber, fetchMapData, fetchPins } from '@/services/publicData';
 import { projectNumberFromSlug, slugify } from '@/lib/slug';
 import type { Pin } from '@/types/models';
 
@@ -27,6 +27,20 @@ export function useMapData() {
     queryKey: ['mapData'],
     queryFn: ({ signal }) => fetchMapData(signal),
     staleTime: 10 * 60_000,
+  });
+}
+
+/**
+ * Green certifications for the map's project card (website: /api/map/green,
+ * loaded when the first card opens — so `enabled` is set by the caller).
+ */
+export function useMapGreen(enabled: boolean) {
+  return useQuery({
+    queryKey: ['mapGreen'],
+    queryFn: ({ signal }) => fetchGreenByNumber(signal),
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: 1,
   });
 }
 
@@ -71,7 +85,10 @@ export function useQuickView(number: number | undefined) {
     queryKey: ['quickview', number],
     queryFn: () => getQuickView(number!),
     enabled: !!number && number > 0,
-    staleTime: 5 * 60_000,
+    // The website sends this uncached (19 Nov 2026) so an admin's "Publish update"
+    // (new unit rows, prices…) shows on the next open: the last copy is shown at
+    // once and refreshed in the background every time the project is opened.
+    staleTime: 0,
     retry: 1,
   });
 }

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
@@ -7,7 +8,9 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { colors, fonts, radius } from '@/constants/theme';
 import { awaitingApproval, isDeveloper, useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
-import { getMyProjects, requestProjectDelete } from '@/services/account';
+import { getMyProjects, openFullEdit, requestProjectDelete } from '@/services/account';
+import { openUrl } from '@/lib/openLink';
+import { usePlanGate } from '@/providers/PlanGateProvider';
 import { errorMessage } from '@/services/api/errors';
 import type { DeveloperProject } from '@/types/models';
 
@@ -37,6 +40,20 @@ export default function MyProjectsScreen() {
       void qc.invalidateQueries({ queryKey: ['me', 'notifications'] });
     },
     onError: (e) => toast(errorMessage(e)),
+  });
+  // "Edit all details": the full project form (every field) in the in-app browser.
+  const planGate = usePlanGate();
+  const fullEdit = useMutation({
+    mutationFn: (p: DeveloperProject) => openFullEdit(p.id),
+    onSuccess: async (url) => {
+      await WebBrowser.openBrowserAsync(url).catch(() => openUrl(url));
+      // Saving there sends the project for review: show the new status on return.
+      void qc.invalidateQueries({ queryKey: ['me', 'projects'] });
+      void qc.invalidateQueries({ queryKey: ['me', 'notifications'] });
+    },
+    onError: (e, p) => {
+      if (!planGate.handle(e, p.title)) toast(errorMessage(e));
+    },
   });
 
   if (!enabled) return <EmptyState icon="business-outline" title="For approved developer accounts" text="Your projects appear here once the Mappingg team has verified your account." />;
@@ -86,6 +103,16 @@ export default function MyProjectsScreen() {
             {p.review === 'rejected' && p.review_note ? <Text style={styles.note}>Reason: {p.review_note}. Edit it and send it again.</Text> : null}
             {p.delete_requested ? <Text style={styles.note}>Delete requested — waiting for the Mappingg team.</Text> : null}
             {!p.delete_requested && p.delete_note ? <Text style={styles.note}>Delete request declined: {p.delete_note}</Text> : null}
+            <Button
+              title="Edit all details"
+              compact
+              icon="create"
+              onPress={() => fullEdit.mutate(p)}
+              loading={fullEdit.isPending && fullEdit.variables?.id === p.id}
+              disabled={fullEdit.isPending}
+              accessibilityHint="Opens the full project form: price, configuration, RERA, media, amenities and more"
+              style={styles.fullEdit}
+            />
             <View style={styles.actions}>
               <Button title="Edit" compact variant="secondary" icon="create-outline" onPress={() => router.push({ pathname: '/my-projects/edit', params: { id: p.id } })} style={styles.flex} />
               {!p.delete_requested ? <Button title="Ask to delete" compact variant="danger" icon="trash-outline" onPress={() => confirmDelete(p)} style={styles.flex} loading={del.isPending && del.variables === p.id} /> : null}
@@ -108,6 +135,7 @@ const styles = StyleSheet.create({
   badgeText: { fontFamily: fonts.semibold, fontSize: 11 },
   meta: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
   note: { fontFamily: fonts.medium, fontSize: 13, color: colors.earth },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  fullEdit: { marginTop: 4 },
+  actions: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
 });
