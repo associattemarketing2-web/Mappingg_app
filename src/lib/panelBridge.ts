@@ -64,6 +64,212 @@ export function bootHtml(opts: { token: string; email: string; target: string; s
 }
 
 // ---------------------------------------------------------------------------
+// Phone fit for every panel page: nothing may be wider than the screen. Long
+// words / emails / links wrap, media and form fields shrink to the screen, and
+// grid / flex columns are allowed to get narrower than their content (CSS
+// keeps them at their content's width by default, which pushes the page wider
+// than the phone). Wide tables the website already scrolls keep scrolling.
+const FIT_CSS = `
+@media (max-width:760px){
+html{overflow-x:hidden}
+body{overflow-wrap:break-word;word-wrap:break-word}
+img,video,iframe,embed,object{max-width:100%}
+img,video{height:auto}
+input,select,textarea{max-width:100%;min-width:0}
+pre{white-space:pre-wrap;word-break:break-word}
+td,th{overflow-wrap:normal;word-break:normal}
+html .adm2 td,html .adm2 th{overflow-wrap:break-word;word-break:normal}
+.adm-content,.adm-card,.ov,.ov-card,.bg-card,.pg-card,.crm2-main,.sc,.dvl-cards>*,.bl-cards>*{min-width:0;max-width:100%}
+.ov-top>*,.ov-mid>*,.ov-side>*,.ov-bottom>*,.ov-kpis>*,.bg-body>*,.bg-side>*,.crm2-body>*,.crm2-side>*,.st-body>*,.st-grid>*,.sc-row>*,.wa-shell>*,.wa-two>*,.gsc-geo-body>*,.viz-grid2>*,.viz-tiles>*{min-width:0}
+.crm-search,.adm-profile-main,.bk-hero-text{min-width:0;max-width:100%}
+}
+@media (max-width:400px){
+.tm-roles-grid,.dvl-cards{grid-template-columns:minmax(0,1fr)!important}
+}
+`;
+
+// Known website pieces that were laid out for desktop (admin.css). Phones only.
+const PANEL_FIT_CSS = `
+@media (max-width:760px){
+.adm-content{padding:12px!important}
+.adm-panel{padding:14px}
+.adm-panel-head{flex-wrap:wrap}
+.adm-panel-head>*{min-width:0;max-width:100%}
+.lead-src{flex-wrap:wrap}
+.lead-src button{padding:8px 12px;font-size:13px;max-width:100%}
+.viz-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+.viz-tiles>*{min-width:0}
+.acs-search,.crm-select{max-width:100%;min-width:0}
+.adm-btn{max-width:100%;white-space:normal}
+.adm-table td,.adm-table th{min-width:0}
+/* WhatsApp: chat list / conversation one at a time, everything inside the screen */
+.wa-shell{grid-template-columns:minmax(0,1fr)!important;height:calc(100dvh - 150px)!important;min-height:420px!important}
+.wa-list,.wa-chat,.wa-list-head,.wa-items,.wa-thread,.wa-compose{min-width:0;max-width:100%}
+.wa-item{min-width:0;padding:10px 12px;gap:10px}
+.wa-item-main{grid-template-columns:minmax(0,1fr)}
+.wa-item-main>*,.wa-item-top>*,.wa-item-bottom>*{min-width:0}
+.wa-item-tags{flex-wrap:wrap}
+.wa-chat-head{flex-wrap:wrap;padding:8px 10px;gap:8px}
+.wa-chat-who{grid-template-columns:minmax(0,1fr)}
+.wa-chat-actions{flex-wrap:wrap;width:100%;justify-content:flex-end;gap:6px}
+.wa-switch{max-width:100%}
+.wa-thread{padding:10px 8px 6px}
+.wa-bubble{max-width:88%}
+.wa-menu{max-width:calc(100vw - 32px)}
+.wa-note{flex-wrap:wrap}
+.wa-note button{margin-left:0}
+.wa-compose{padding:8px}
+.wa-compose-row{min-width:0}
+.wa-compose textarea{min-width:0;width:100%}
+.wa-ai-btn{padding:0 10px}
+.wa-ai-btn span{display:none}
+.wa-two{grid-template-columns:minmax(0,1fr)!important}
+.wa-split li{grid-template-columns:minmax(0,96px) minmax(0,1fr) 44px!important}
+.wa-auto{flex-wrap:wrap;gap:10px}
+.wa-auto>div{min-width:0;flex:1 1 160px}
+.wa-cell-text{max-width:none;min-width:160px}
+.wa-bulk-bar,.wa-file-row,.wa-times,.wa-repeat,.wa-log-tools{flex-wrap:wrap}
+.wa-bulk-progress{min-width:0;flex:1 1 100%}
+.wa-bulk-err{max-width:100%}
+.wa-days{gap:2px}
+.wa-day-col .v,.wa-day-col .d{font-size:9.5px}
+.wa-setup{flex-wrap:wrap}
+.wa-setup>div{min-width:0}
+}
+`;
+
+/**
+ * Overflow guard for the panel pages (they are the website's own pages, with
+ * many sections built for desktop). After every change to the page it finds
+ * anything that runs past the screen's edge and makes it fit, one step at a
+ * time: let it shrink → let its row wrap / its grid become one column → break
+ * long text. Things the website scrolls on purpose (inside an overflow-x
+ * scroller) are left alone, and so are maps and off-screen drawers.
+ */
+const FIT_JS = `
+(function(){
+var MAX_W = 760, steps = new WeakMap(), timer = 0, running = false;
+var SKIP = '.maplibregl-map,.mapboxgl-map,.leaflet-container,.gm-style,svg,canvas,video,.ov-map-canvas';
+function scroller(el, cache){
+  for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    var v = cache.get(p);
+    if (v === undefined) { var o = getComputedStyle(p).overflowX; v = o === 'auto' || o === 'scroll'; cache.set(p, v); }
+    if (v) return true;
+  }
+  return false;
+}
+function fixed(el){
+  for (var p = el; p && p !== document.body; p = p.parentElement) {
+    var pos = getComputedStyle(p).position;
+    if (pos === 'fixed' || pos === 'sticky') return p;
+  }
+  return null;
+}
+function pass(){
+  var vw = document.documentElement.clientWidth;
+  if (!vw || vw > MAX_W || !document.body) return 0;
+  var all = document.body.getElementsByTagName('*'), out = [], spill = [], cache = new Map(), i, el, r, pr;
+  for (i = 0; i < all.length; i++) {
+    el = all[i];
+    if (el.closest && el.closest(SKIP) && !el.matches('svg,canvas,video')) continue;
+    r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    if (r.right <= vw + 1 && r.left >= -1) {
+      // The box fits, but its text / content runs out of it (and past the screen).
+      if (el.scrollWidth > el.clientWidth + 1 && r.left + el.scrollWidth > vw + 1 && el.clientWidth && spills(el) && !scroller(el, cache)) {
+        // Inside a table: the whole table scrolls sideways instead of breaking its cells.
+        var t = el.tagName === 'TABLE' ? el : el.closest('table');
+        if (t) { if (out.indexOf(t) < 0) out.push(t); } else spill.push(el);
+      }
+      continue;
+    }
+    if (r.left >= vw || r.right <= 0) continue; // parked off-screen (drawers, hidden menus)
+    var p = el.parentElement;
+    if (p && p !== document.body && (steps.get(p) || 0) < 3) { pr = p.getBoundingClientRect(); if (pr.width && (pr.right > vw + 1 || pr.left < -1)) continue; } // the outermost first; its insides once it can't do more
+    if (scroller(el, cache)) continue;
+    var tb = el.tagName !== 'TABLE' && el.closest('table');
+    if (tb) { if (out.indexOf(tb) < 0) out.push(tb); continue; }
+    out.push(el);
+  }
+  for (i = 0; i < out.length; i++) fix(out[i], vw);
+  // Only the innermost spilling element: its parents spill because of it.
+  spill = spill.filter(function(a){ for (var j = 0; j < spill.length; j++) if (spill[j] !== a && a.contains(spill[j])) return false; return true; });
+  for (i = 0; i < spill.length; i++) unspill(spill[i]);
+  return out.length + spill.length;
+}
+function spills(el){
+  var cs = getComputedStyle(el);
+  if (cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis') return false;
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.tagName === 'SELECT') return false;
+  return (steps.get(el) || 0) < 9;
+}
+function unspill(el){
+  var n = (steps.get(el) || 0); steps.set(el, n < 6 ? 6 : n + 1); n = steps.get(el);
+  var s = el.style, p = el.parentElement, kids = el.children, i;
+  if (el.tagName === 'TABLE') { s.display = 'block'; s.overflowX = 'auto'; s.maxWidth = '100%'; return; }
+  if (n === 6) {
+    // A row of buttons / chips: let it wrap.
+    var cs = getComputedStyle(el);
+    if (/flex/.test(cs.display) && cs.flexWrap === 'nowrap' && cs.flexDirection.indexOf('row') === 0) { s.flexWrap = 'wrap'; return; }
+    if (/grid/.test(cs.display)) { s.gridTemplateColumns = 'minmax(0,1fr)'; for (i = 0; i < kids.length; i++) { kids[i].style.gridColumn = 'auto'; kids[i].style.minWidth = '0'; } return; }
+    for (i = 0; i < kids.length; i++) { kids[i].style.minWidth = '0'; kids[i].style.maxWidth = '100%'; }
+    if (p && /flex/.test(getComputedStyle(p).display) && getComputedStyle(p).flexWrap === 'nowrap' && getComputedStyle(p).flexDirection.indexOf('row') === 0) p.style.flexWrap = 'wrap';
+    return;
+  }
+  // Long words, emails, links: break them.
+  s.whiteSpace = 'normal'; s.overflowWrap = 'anywhere'; s.wordBreak = 'break-word';
+}
+function fix(el, vw){
+  var n = (steps.get(el) || 0) + 1; steps.set(el, n);
+  var cs = getComputedStyle(el), s = el.style, tag = el.tagName, p = el.parentElement;
+  if (tag === 'IMG' || tag === 'VIDEO' || tag === 'IFRAME' || tag === 'svg' || tag === 'CANVAS') {
+    s.maxWidth = '100%'; if (tag === 'IMG' || tag === 'VIDEO') s.height = 'auto'; return;
+  }
+  if (tag === 'TABLE') { s.display = 'block'; s.overflowX = 'auto'; s.maxWidth = '100%'; s.webkitOverflowScrolling = 'touch'; return; }
+  if (tag === 'PRE' || tag === 'CODE') { s.whiteSpace = 'pre-wrap'; s.overflowWrap = 'anywhere'; s.maxWidth = '100%'; return; }
+  var f = fixed(el);
+  if (f && (cs.position === 'fixed' || cs.position === 'absolute')) {
+    // Popups / menus: no wider than the screen, and pulled back inside it.
+    s.maxWidth = (vw - 16) + 'px'; s.boxSizing = 'border-box';
+    var r = el.getBoundingClientRect();
+    if (r.right > vw) s.transform = (s.transform || '') + ' translateX(' + Math.round(vw - 8 - r.right) + 'px)';
+    else if (r.left < 0) s.transform = (s.transform || '') + ' translateX(' + Math.round(8 - r.left) + 'px)';
+    return;
+  }
+  if (n === 1) {
+    s.minWidth = '0'; s.maxWidth = '100%'; s.boxSizing = 'border-box';
+    if (cs.display === 'inline') s.display = 'inline-block';
+    if (cs.flexShrink === '0' && p && /flex/.test(getComputedStyle(p).display)) s.flexShrink = '1';
+    return;
+  }
+  if (n === 2 && p) {
+    var ps = getComputedStyle(p), d = ps.display;
+    if (/flex/.test(d) && ps.flexWrap === 'nowrap' && ps.flexDirection.indexOf('row') === 0) { p.style.flexWrap = 'wrap'; return; }
+    if (/grid/.test(d)) { p.style.gridTemplateColumns = 'minmax(0,1fr)'; s.gridColumn = 'auto'; return; }
+  }
+  if (n <= 3) {
+    s.whiteSpace = 'normal'; s.overflowWrap = 'anywhere'; s.wordBreak = 'break-word';
+    if (cs.width && /px/.test(s.width || '')) s.width = 'auto';
+    return;
+  }
+  if (n === 4) { s.width = 'auto'; s.flexBasis = 'auto'; s.left = 'auto'; s.marginLeft = '0'; s.marginRight = '0'; }
+}
+function run(){
+  timer = 0; if (running) return; running = true;
+  try { for (var k = 0; k < 5; k++) if (!pass()) break; } catch (e) {}
+  running = false;
+}
+function later(){ if (!timer) timer = setTimeout(run, 250); }
+function start(){
+  try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+  window.addEventListener('resize', later); window.addEventListener('load', later);
+  later();
+}
+window.__mgFit = run;
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+`;
+
 // App look for the website's panel shell (admin.css: .adm2 / .adm2-top / .adm2-tabs).
 const SHELL_CSS = `
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -91,7 +297,7 @@ button[aria-label="Install Mappingg app"],.mg-cookie{display:none!important}
 
 /** Runs at the start of every page in a panel WebView. */
 export function bridgeScript(mode: PanelMode): string {
-  const css = mode === 'shell' ? SHELL_CSS : FRAME_CSS;
+  const css = (mode === 'shell' ? SHELL_CSS : FRAME_CSS) + FIT_CSS + PANEL_FIT_CSS;
   return `(function(){
 if (window.__mgApp) return; window.__mgApp = true;
 var MODE = ${js(mode)};
@@ -161,6 +367,9 @@ try {
 try {
   navigator.share = function(d){ post({ type: 'share', text: (d && (d.text || '')) + (d && d.url ? ' ' + d.url : ''), title: d && d.title }); return Promise.resolve(); };
 } catch (e) {}
+
+// ---- phone fit: nothing wider than the screen ---------------------------
+${FIT_JS}
 
 if (MODE !== 'shell') return;
 

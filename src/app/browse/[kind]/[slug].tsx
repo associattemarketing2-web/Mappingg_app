@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Logo } from '@/components/ProjectBits';
 import { ProjectCard } from '@/components/ProjectCard';
 import { AppText } from '@/components/ui/AppText';
@@ -161,12 +162,12 @@ const styles = StyleSheet.create({
   header: { marginBottom: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   lede: { marginTop: 8 },
-  stats: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
   stat: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: colors.land, borderWidth: 1, borderColor: colors.line },
   statN: { fontFamily: fonts.bold, fontSize: 20, color: colors.forest },
   statL: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
   relTitle: { marginTop: 20, marginBottom: 10 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.forestTint },
+  pill: { minHeight: 40, maxWidth: '100%', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.forestTint },
   pillText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.forest },
 });

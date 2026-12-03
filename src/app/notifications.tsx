@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { colors, fonts, radius } from '@/constants/theme';
 import { isDeveloper, useAuth } from '@/providers/AuthProvider';

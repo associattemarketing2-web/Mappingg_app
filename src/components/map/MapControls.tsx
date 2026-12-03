@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/ui/Text';
 import { openUrl } from '@/lib/openLink';
 import { callUrl, whatsappGeneralUrl } from '@/constants/contact';
 import { STATUS_COLOR, STATUS_MAP_LABEL, type PinStatus } from '@/constants/status';

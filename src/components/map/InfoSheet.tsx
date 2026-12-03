@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius, shadow, TOUCH } from '@/constants/theme';
 
@@ -36,8 +37,10 @@ export function InfoSheet({
           <Ionicons name="close" size={22} color="#fff" />
         </Pressable>
       </View>
-      <Text style={[styles.notes, !notes && styles.empty]}>{notes || 'No notes added yet'}</Text>
-      {footer ? <Text style={styles.footer}>{footer}</Text> : null}
+      <ScrollView style={styles.body}>
+        <Text style={[styles.notes, !notes && styles.empty]}>{notes || 'No notes added yet'}</Text>
+        {footer ? <Text style={styles.footer}>{footer}</Text> : null}
+      </ScrollView>
     </View>
   );
 }
@@ -50,13 +53,15 @@ const styles = StyleSheet.create({
     bottom: 12,
     backgroundColor: '#fff',
     borderRadius: radius.lg,
+    maxHeight: '60%',
     overflow: 'hidden',
     ...shadow.card,
     elevation: 10,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, paddingVertical: 6 },
   emoji: { fontSize: 26 },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
+  body: { flexGrow: 0 },
   title: { fontFamily: fonts.bold, fontSize: 16, color: '#fff' },
   type: { fontFamily: fonts.medium, fontSize: 12, color: 'rgba(255,255,255,0.9)' },
   close: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },

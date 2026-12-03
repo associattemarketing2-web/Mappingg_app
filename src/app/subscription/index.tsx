@@ -1,14 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Alert as RNAlert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Alert, B, Badge, Card, Chip, Empty, KV, ListRow, Meter, Msg, PlanCards, PlanCompare, FeatureList, subStyles, usageLabel, usageNote } from '@/components/subscription/SubUi';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert as RNAlert, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
+import { Alert, B, Badge, Card, Chip, Empty, KV, ListRow, Meter, Msg, FeatureList, subStyles, usageLabel, usageNote } from '@/components/subscription/SubUi';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { SelectField } from '@/components/ui/SelectField';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { colors, fonts } from '@/constants/theme';
-import { useSignupPlan } from '@/hooks/useSignupPlan';
 import { awaitingApproval, useAuth } from '@/providers/AuthProvider';
 import { errorMessage } from '@/services/api/errors';
 import {
@@ -28,12 +28,13 @@ import {
   PAY_LABEL,
   STATUS_LABEL,
   subKeys,
-  type PublicPlan,
 } from '@/services/subscriptions';
 
 // "My subscription" (website: /dashboard/<role>/subscription → SubscriptionCenter):
-// current plan, status & expiry warnings, usage, purchased features, plan
-// changes (checkout), payment history, invoices, events and notifications.
+// current plan, status & expiry warnings, usage, plan features, payment
+// history, invoices, events and notifications. View only: plans are not sold
+// in the app (Google Play payments policy), so it has no checkout, upgrade,
+// renew or plan-change buttons, and no links to buy elsewhere.
 
 const STATUS_TONE: Record<string, 'ok' | 'free' | 'warn' | 'bad'> = { ACTIVE: 'ok', FREE: 'free', PAST_DUE: 'warn', EXPIRED: 'bad', CANCELLED: 'bad', SUSPENDED: 'bad', REFUNDED: 'bad', PENDING: 'warn', FAILED: 'bad' };
 const DAY = 86_400_000;
@@ -41,32 +42,16 @@ const DAY = 86_400_000;
 export default function SubscriptionScreen() {
   const router = useRouter();
   const qc = useQueryClient();
-  const { plan: initialPlan } = useLocalSearchParams<{ plan?: string }>();
   const { status, user } = useAuth();
   const enabled = status === 'signedIn' && !!categoryForRole(user?.role) && !awaitingApproval(user);
   const me = useQuery({ queryKey: subKeys.current, queryFn: getMySubscription, enabled });
   const hist = useQuery({ queryKey: subKeys.history, queryFn: getHistory, enabled });
   const invoices = useQuery({ queryKey: subKeys.invoices, queryFn: getInvoices, enabled });
   const notices = useQuery({ queryKey: subKeys.notices, queryFn: getSubNotices, enabled });
-  const signupPlan = useSignupPlan();
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [now] = useState(() => Date.now());
   const [city, setCity] = useState('');
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const plansY = useRef(0);
-  const openedPlan = useRef(false);
-
-  const openCheckout = (p: PublicPlan) => router.push({ pathname: '/subscription/checkout', params: { plan: p.code } });
-
-  // ?plan=<code> (sign-up, plan gate, pricing): open that plan's checkout straight away.
-  useEffect(() => {
-    if (openedPlan.current || !me.data || !initialPlan) return;
-    const p = me.data.available.find((x) => x.code === initialPlan && !x.is_free);
-    openedPlan.current = true;
-    if (p) openCheckout(p);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me.data, initialPlan]);
 
   // Opening the page marks the subscription notifications as read (website: same).
   useEffect(() => {
@@ -111,9 +96,7 @@ export default function SubscriptionScreen() {
   const lastPay = payments[0];
   const recentFail = !!lastPay && lastPay.status === 'failed' && now - new Date(lastPay.created_at).getTime() < 7 * DAY;
   const lastExpired = !paidActive ? events.find((e) => e.action === 'expired') : undefined;
-  const renewPlan = paidActive ? d.available.find((p) => p.code === (d.next_plan?.code || sub!.plan_code)) : undefined;
   const usage = d.usage.filter((u) => u.limit !== 0);
-  const pickedAtSignup = !paidActive && signupPlan ? d.available.find((p) => p.code === signupPlan && !p.is_free) : undefined;
   const oneCity = d.category === 'cp' && !!plan?.limits.some((l) => l.key === 'cp_max_cities' && l.value !== null);
   const cityNeeded = oneCity && !d.city;
   const shownPayments = payments.filter((p) => p.status !== 'created' || now - new Date(p.created_at).getTime() < DAY).slice(0, 20);
@@ -126,25 +109,19 @@ export default function SubscriptionScreen() {
     ]);
 
   return (
-    <Screen background={colors.land} onRefresh={reload} refreshing={me.isRefetching} scrollRef={scrollRef}>
+    <Screen background={colors.land} onRefresh={reload} refreshing={me.isRefetching}>
       <View style={subStyles.stack}>
-        {pickedAtSignup ? (
-          <Alert tone="neutral" icon="ribbon" action={<Chip tone="primary" title={`Activate ${pickedAtSignup.name}`} onPress={() => openCheckout(pickedAtSignup)} />}>
-            You chose <B>{pickedAtSignup.name}</B> when you signed up. You are on the Free plan until you activate it.
-          </Alert>
-        ) : null}
-
         {paidActive && sub!.effective_status === 'PAST_DUE' ? (
-          <Alert tone="bad" icon="alert-circle" action={renewPlan ? <Chip tone="primary" title="Renew now" onPress={() => openCheckout(renewPlan)} /> : undefined}>
-            <B>Renewal required.</B> Your plan ended on {fmtDate(sub!.expires_at)}. Paid features stay on until {fmtDate(sub!.grace_until)} — renew to keep them.
+          <Alert tone="bad" icon="alert-circle">
+            <B>Your plan has ended.</B> It ended on {fmtDate(sub!.expires_at)}. Its features stay on until {fmtDate(sub!.grace_until)}.
           </Alert>
         ) : null}
         {paidActive && sub!.effective_status === 'ACTIVE' && d.days_left <= 7 && !sub!.cancel_at_period_end ? (
-          <Alert tone="warn" icon="time" action={renewPlan ? <Chip tone="primary" title="Renew" onPress={() => openCheckout(renewPlan)} /> : undefined}>
+          <Alert tone="warn" icon="time">
             <B>
               Your plan ends in {d.days_left} day{d.days_left === 1 ? '' : 's'}
             </B>{' '}
-            ({fmtDate(sub!.expires_at)}). Renew now — the new term starts when this one ends, so you lose nothing.
+            ({fmtDate(sub!.expires_at)}).
           </Alert>
         ) : null}
         {paidActive && sub!.cancel_at_period_end ? (
@@ -165,7 +142,7 @@ export default function SubscriptionScreen() {
         ) : null}
         {lastExpired && st !== 'ACTIVE' ? (
           <Alert tone="warn" icon="hourglass">
-            <B>Your paid plan expired</B> on {fmtDate(lastExpired.at)}. You are on the Free plan — your data is safe. Upgrade any time to unlock paid features again.
+            <B>Your paid plan expired</B> on {fmtDate(lastExpired.at)}. You are on the Free plan — your data is safe.
           </Alert>
         ) : null}
         {cityNeeded ? (
@@ -200,11 +177,11 @@ export default function SubscriptionScreen() {
               ...(paidActive && sub!.billing_unit === 'project' ? ([['Projects covered', String(sub!.project_ids.length)]] as [string, string][]) : []),
             ]}
           />
-          <View style={subStyles.row}>
-            {renewPlan ? <Chip tone="gold" icon="refresh" title="Renew" onPress={() => openCheckout(renewPlan)} /> : null}
-            <Chip icon="trending-up" title={paidActive ? 'Change plan' : 'Upgrade'} onPress={() => scrollRef.current?.scrollTo({ y: Math.max(0, plansY.current - 8), animated: true })} />
-            {paidActive && !sub!.cancel_at_period_end ? <Chip title="Cancel plan" disabled={busy} onPress={confirmCancel} /> : null}
-          </View>
+          {paidActive && !sub!.cancel_at_period_end ? (
+            <View style={subStyles.row}>
+              <Chip title="Cancel plan" disabled={busy} onPress={confirmCancel} />
+            </View>
+          ) : null}
         </View>
 
         {usage.length > 0 || d.category === 'developer' ? (
@@ -235,28 +212,6 @@ export default function SubscriptionScreen() {
             ))}
           </Card>
         ) : null}
-
-        <View onLayout={(e) => (plansY.current = e.nativeEvent.layout.y)}>
-          <Card icon="layers-outline" title={paidActive ? 'Change plan' : 'Upgrade your plan'}>
-            <PlanCards
-              plans={d.available}
-              currentCode={plan?.code}
-              cta={(p) =>
-                p.is_free ? (
-                  <Button title={plan?.code === p.code ? 'Current plan' : 'Included free'} variant="secondary" disabled compact />
-                ) : (
-                  <Button
-                    title={plan?.code === p.code ? (d.category === 'developer' ? 'Renew / change projects' : 'Renew') : paidActive ? `Switch to ${p.name}` : `Choose ${p.name}`}
-                    variant={p.recommended ? 'primary' : 'secondary'}
-                    compact
-                    onPress={() => openCheckout(p)}
-                  />
-                )
-              }
-            />
-            <PlanCompare plans={d.available} />
-          </Card>
-        </View>
 
         {plan ? (
           <Card icon="checkmark-circle-outline" title="What your plan includes">
@@ -321,8 +276,6 @@ export default function SubscriptionScreen() {
             ))}
           </Card>
         ) : null}
-
-        <Button title="Compare all plans" variant="ghost" icon="pricetags-outline" onPress={() => router.push('/pricing')} />
       </View>
     </Screen>
   );

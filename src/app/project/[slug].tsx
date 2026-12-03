@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { apiUrl } from '@/constants/config';
 import { copyText } from '@/lib/clipboard';
 import { usePrefAsk } from '@/providers/PrefAskProvider';
@@ -582,7 +583,7 @@ const styles = StyleSheet.create({
   specK: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted, flexShrink: 0, maxWidth: '45%' },
   specV: { flex: 1, textAlign: 'right', fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.forestTint },
+  pill: { minHeight: 40, maxWidth: '100%', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.forestTint },
   pillText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.forest },
   gallery: { marginBottom: 16, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.land },
   galleryImg: { aspectRatio: 16 / 10 },
@@ -592,12 +593,12 @@ const styles = StyleSheet.create({
   sizeTile: { flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, alignItems: 'center' },
   sizeV: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink, textAlign: 'center' },
   sizeK: { marginTop: 2, fontFamily: fonts.medium, fontSize: 11, color: colors.muted },
-  green: { marginTop: 12, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.park50 },
+  green: { marginTop: 12, alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.park50 },
   greenText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.park },
   unit: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
-  unitCfg: { flex: 1.1, fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
-  unitArea: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.text },
-  unitPrice: { flex: 1, textAlign: 'right', fontFamily: fonts.bold, fontSize: 14, color: colors.forest },
+  unitCfg: { flex: 1.1, minWidth: 0, fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  unitArea: { flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 13, color: colors.text },
+  unitPrice: { flex: 1, minWidth: 0, textAlign: 'right', fontFamily: fonts.bold, fontSize: 14, color: colors.forest },
   exploreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   explore: { flexGrow: 1, flexBasis: '45%', minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff' },
   exploreText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },

@@ -4,7 +4,8 @@ import ExpoConstants from 'expo-constants';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { openUrl } from '@/lib/openLink';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
@@ -151,17 +152,6 @@ export default function AccountScreen() {
         </View>
       ) : null}
 
-      {subsOn ? (
-        <>
-          <AppText variant="heading" style={styles.section}>
-            Plans
-          </AppText>
-          <View style={styles.card}>
-            <Row icon="pricetags-outline" label="Pricing plans" onPress={() => router.push('/pricing')} />
-          </View>
-        </>
-      ) : null}
-
       <AppText variant="heading" style={styles.section}>
         Get in touch
       </AppText>
@@ -207,7 +197,7 @@ function Row({ icon, label, onPress, badge, external }: { icon: keyof typeof Ion
   return (
     <Pressable onPress={onPress} accessibilityRole={external ? 'link' : 'button'} accessibilityLabel={badge ? `${label}, ${badge} new` : label} style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.land }]}>
       <Ionicons name={icon} size={20} color={colors.forest} />
-      <Text style={styles.rowText} numberOfLines={1}>
+      <Text style={styles.rowText} numberOfLines={2}>
         {label}
       </Text>
       {badge ? (
@@ -231,16 +221,16 @@ const styles = StyleSheet.create({
   role: { fontFamily: fonts.semibold, fontSize: 12, color: colors.park, marginTop: 2 },
   pending: { flexDirection: 'row', gap: 8, backgroundColor: colors.road50, padding: 10, borderRadius: radius.md },
   pendingText: { flex: 1, fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
-  row: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.sm },
+  row: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, borderRadius: radius.sm },
   rowText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
   badge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   badgeText: { color: '#fff', fontFamily: fonts.bold, fontSize: 12 },
   signOut: { marginTop: 6 },
   planCard: { marginTop: 14 },
-  logo: { width: 180, height: 64 },
+  logo: { width: 180, maxWidth: '100%', height: 64 },
   btn: { marginTop: 6 },
   section: { marginTop: 22, marginBottom: 10 },
-  socials: { flexDirection: 'row', gap: 8 },
+  socials: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   social: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: TOUCH / 2, backgroundColor: colors.forestTint },
   notice: { backgroundColor: colors.road50, borderRadius: radius.md, padding: 12, marginBottom: 12 },
   noticeText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },

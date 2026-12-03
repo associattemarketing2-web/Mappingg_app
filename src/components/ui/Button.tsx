@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, fonts, radius, TOUCH } from '@/constants/theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'whatsapp';
@@ -63,11 +64,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1.5,
     paddingHorizontal: 18,
+    paddingVertical: 6,
     justifyContent: 'center',
     alignItems: 'center',
   },
   compact: { minHeight: 40, paddingHorizontal: 12, borderRadius: radius.pill },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
   text: { fontFamily: fonts.semibold, fontSize: 15 },
   textCompact: { fontSize: 13 },
 });

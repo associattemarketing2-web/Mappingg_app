@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, type } from '@/constants/theme';
 
 /** Brand mark + title + subtitle at the top of the sign-in / sign-up screens. */

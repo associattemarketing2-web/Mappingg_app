@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
@@ -131,7 +132,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 14, marginBottom: 12, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   title: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
+  badge: { flexShrink: 0, maxWidth: '45%', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   badgeText: { fontFamily: fonts.semibold, fontSize: 11 },
   meta: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
   note: { fontFamily: fonts.medium, fontSize: 13, color: colors.earth },

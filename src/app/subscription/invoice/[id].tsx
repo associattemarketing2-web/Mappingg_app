@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { requireOptionalNativeModule } from 'expo';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorState, LoadingState } from '@/components/ui/States';
@@ -132,7 +133,7 @@ export default function InvoiceScreen() {
           </Text>
         </View>
         <View style={styles.parties}>
-          <View style={styles.flex}>
+          <View style={styles.party}>
             <Text style={styles.b}>Billed to</Text>
             {v.customer.map((l) => (
               <Text key={l} style={styles.text}>
@@ -140,7 +141,7 @@ export default function InvoiceScreen() {
               </Text>
             ))}
           </View>
-          <View style={styles.flex}>
+          <View style={styles.party}>
             <Text style={styles.b}>Billing period</Text>
             <Text style={styles.text}>{v.period}</Text>
             <Text style={[styles.b, styles.gap]}>Payment</Text>
@@ -193,9 +194,10 @@ const styles = StyleSheet.create({
   text: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 20, color: colors.ink },
   b: { fontFamily: fonts.bold, color: colors.ink },
   gap: { marginTop: 6 },
-  parties: { flexDirection: 'row', gap: 14 },
+  parties: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  party: { flexGrow: 1, flexBasis: 140, minWidth: 0 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  amount: { fontFamily: fonts.semibold, fontSize: 13.5, color: colors.ink },
+  amount: { flexShrink: 0, maxWidth: '45%', textAlign: 'right', fontFamily: fonts.semibold, fontSize: 13.5, color: colors.ink },
   total: { borderTopWidth: 2, borderTopColor: colors.ink },
   totalText: { fontFamily: fonts.extrabold, fontSize: 15, color: colors.ink },
   foot: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 17, color: colors.muted },

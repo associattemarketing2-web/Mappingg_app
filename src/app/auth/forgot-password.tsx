@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -9,9 +10,10 @@ import { colors, fonts, radius } from '@/constants/theme';
 import { errorMessage } from '@/services/api/errors';
 import { requestOtp, resetPassword, type OtpChannel, type OtpIdentity } from '@/services/auth';
 
-// "Forgot password?": the account email or its 10-digit mobile number. The
-// 6-digit code goes to the email on the account (WhatsApp codes are paused);
-// the server falls back to WhatsApp only if the email can't be sent.
+// "Forgot password?" (website: WhatsApp code → new password): the account's
+// WhatsApp number or its email. By number the code goes on WhatsApp while codes
+// are on; by email (or with WhatsApp paused) it goes to the account's email —
+// the server falls back to the other one if the first can't be sent.
 function identityOf(value: string): OtpIdentity | null {
   const v = value.trim();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return { email: v.toLowerCase() };
@@ -44,11 +46,11 @@ export default function ForgotPasswordScreen() {
     setError('');
     setNotice('');
     const id = identityOf(login);
-    if (!id) return setError('Enter your registered email or 10-digit mobile number.');
+    if (!id) return setError('Enter your 10-digit WhatsApp number or registered email.');
     if (ticket && Date.now() - sentAt < RESEND_AFTER_MS) return setError('Please wait a few seconds before asking for a new code.');
     setBusy(true);
     try {
-      const sent = await requestOtp(id, 'reset', undefined, 'email');
+      const sent = await requestOtp(id, 'reset', undefined, id.mobile ? 'whatsapp' : 'email');
       setIdentity(id);
       setSentTo(sent.to);
       setChannel(sent.channel);
@@ -96,7 +98,7 @@ export default function ForgotPasswordScreen() {
   return (
     <Screen>
       <AppText style={styles.sub}>
-        Enter the email or mobile number you registered with — we’ll email a 6-digit code to your account’s email address to set a new password.
+        Enter the WhatsApp number (or email) on your account — we’ll send a 6-digit code to set a new password.
       </AppText>
       {error ? (
         <View style={styles.error} accessibilityRole="alert">
@@ -109,7 +111,7 @@ export default function ForgotPasswordScreen() {
         </View>
       ) : null}
       <TextField
-        label="Email or mobile number"
+        label="WhatsApp number or email"
         value={login}
         onChangeText={(t) => {
           setLogin(t);
@@ -121,7 +123,7 @@ export default function ForgotPasswordScreen() {
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="username"
-        placeholder="you@example.com or 98XXXXXXXX"
+        placeholder="98XXXXXXXX or you@example.com"
       />
       {ticket ? (
         <>
@@ -139,7 +141,7 @@ export default function ForgotPasswordScreen() {
           <Button title="Resend code" variant="ghost" onPress={() => void send()} disabled={busy} style={styles.gap} />
         </>
       ) : (
-        <Button title="Send code to my email" onPress={() => void send()} loading={busy} />
+        <Button title="Send code" icon="paper-plane-outline" onPress={() => void send()} loading={busy} />
       )}
     </Screen>
   );

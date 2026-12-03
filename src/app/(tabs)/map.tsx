@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { Alert, FlatList, Keyboard, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Keyboard, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { InfoSheet } from '@/components/map/InfoSheet';
 import { MapGate } from '@/components/map/MapGate';
@@ -545,17 +546,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     minHeight: 48,
+    maxWidth: '72%',
     paddingHorizontal: 16,
+    paddingVertical: 6,
     borderRadius: radius.pill,
     backgroundColor: colors.mapInk,
     ...shadow.card,
   },
   compareText: { color: '#fff', fontFamily: fonts.semibold, fontSize: 14 },
-  guestBar: { backgroundColor: colors.forest, right: 80 },
+  guestBar: { backgroundColor: colors.forest, right: 80, maxWidth: undefined },
   notice: { position: 'absolute', left: 12, right: 80, bottom: 76, backgroundColor: colors.road50, borderRadius: radius.md, padding: 8 },
   noticeText: { fontFamily: fonts.medium, fontSize: 12, color: colors.ink },
   fallbackList: { padding: 16 },
   fallbackHead: { backgroundColor: colors.road50, borderRadius: radius.md, padding: 14, marginBottom: 14, gap: 4 },
-  retry: { marginTop: 8, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  retry: { marginTop: 8, alignSelf: 'flex-start', maxWidth: '100%', minHeight: 44, justifyContent: 'center' },
   retryText: { fontFamily: fonts.semibold, color: colors.forest },
 });

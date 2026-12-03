@@ -61,9 +61,9 @@ describe('plan display (website PlanGrid / catalog)', () => {
 
 describe('website account links → app screens', () => {
   it('maps subscription, invoices, CRM, premium, favourites and pricing', () => {
-    expect(appRouteForSitePath('/pricing')).toBe('/pricing');
+    expect(appRouteForSitePath('/pricing')).toBe('/subscription');
     expect(appRouteForSitePath('/dashboard/developer/subscription')).toBe('/subscription');
-    expect(appRouteForSitePath('/dashboard/agent/subscription', '?plan=cp_pro_max')).toEqual({ pathname: '/subscription', params: { plan: 'cp_pro_max' } });
+    expect(appRouteForSitePath('/dashboard/agent/subscription/checkout')).toBe('/subscription');
     expect(appRouteForSitePath('/dashboard/buyer/invoices/inv_1')).toEqual({ pathname: '/subscription/invoice/[id]', params: { id: 'inv_1' } });
     expect(appRouteForSitePath('/dashboard/agent/crm')).toBe('/crm');
     expect(appRouteForSitePath('/dashboard/buyer/premium')).toBe('/premium');

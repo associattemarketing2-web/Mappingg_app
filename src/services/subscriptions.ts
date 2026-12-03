@@ -169,19 +169,6 @@ export interface QuoteRes {
   period_start: string;
   current: { plan_code: string; expires_at: string | null } | null;
 }
-export interface CheckoutBody {
-  plan: string;
-  project_ids?: string[];
-  city?: string;
-  coupon?: string;
-  billing?: { name?: string; gstin?: string; address?: string };
-}
-export interface CheckoutRes {
-  payment_id: string;
-  status: 'awaiting_payment' | 'activated' | 'scheduled';
-  gateway?: { key: string; order_id: string; amount: number; currency: string; mode: string | null };
-}
-
 /** react-query keys; invalidate ['sub'] after any change. */
 export const subKeys = {
   current: ['sub', 'current'] as const,
@@ -207,12 +194,6 @@ export const getInvoice = (id: string) => data(apiRequest<{ data: Invoice }>(`/a
 export const getSubNotices = () => data(apiRequest<{ data: SubNotice[] }>('/api/subscriptions/notifications', { auth: true }));
 export const markSubNoticesRead = () => apiRequest('/api/subscriptions/notifications', { method: 'POST', auth: true });
 
-export const quote = (body: CheckoutBody) => data(apiRequest<{ data: QuoteRes }>('/api/subscriptions/quote', { method: 'POST', body, auth: true }));
-export const checkout = (body: CheckoutBody) => data(apiRequest<{ data: CheckoutRes }>('/api/subscriptions/checkout', { method: 'POST', body, auth: true }));
-export const verifyPayment = (body: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
-  data(apiRequest<{ data: { status: 'paid' | 'pending' | 'failed'; invoice_id?: string | null } }>('/api/subscriptions/verify-payment', { method: 'POST', body, auth: true }));
-export const paymentCancelled = (paymentId: string) =>
-  apiRequest('/api/subscriptions/payment-cancelled', { method: 'POST', body: { payment_id: paymentId }, auth: true });
 /** Cancel at the end of the term — or, with resume, undo a cancellation / scheduled plan change. */
 export const cancelPlan = (resume = false) => apiRequest('/api/subscriptions/cancel', { method: 'POST', body: resume ? { resume: true } : {}, auth: true });
 export const chooseCity = (city: string) => apiRequest('/api/subscriptions/city', { method: 'POST', body: { city }, auth: true });
@@ -395,11 +376,11 @@ export const canUse = (me: MySubscription | undefined, feature: string) =>
   !me || !me.enforced || !!me.plan?.features.find((f) => f.key === feature)?.included;
 
 /** App screen for a website account path (links inside panels, plan-gate "manage" links). */
-export function appRouteForSitePath(pathname: string, search = ''): Href | null {
-  const q = new URLSearchParams(search);
-  const plan = (q.get('plan') || '').slice(0, 40);
-  if (/^\/pricing\/?$/.test(pathname)) return '/pricing';
-  if (/^\/dashboard\/(developer|agent|buyer)\/subscription\/?$/.test(pathname)) return plan ? { pathname: '/subscription', params: { plan } } : '/subscription';
+export function appRouteForSitePath(pathname: string): Href | null {
+  // No plans are sold in the app: the website's pricing and subscription (checkout)
+  // pages open the app's view-only subscription screen, never the website.
+  if (/^\/pricing\/?$/.test(pathname)) return '/subscription';
+  if (/^\/dashboard\/(developer|agent|buyer)\/subscription(\/.*)?$/.test(pathname)) return '/subscription';
   const inv = /^\/dashboard\/(?:developer|agent|buyer)\/invoices\/([^/]+)\/?$/.exec(pathname);
   if (inv) return { pathname: '/subscription/invoice/[id]', params: { id: decodeURIComponent(inv[1]!) } };
   if (/^\/dashboard\/agent\/crm\/?$/.test(pathname)) return '/crm';

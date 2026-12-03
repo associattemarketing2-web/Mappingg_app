@@ -189,6 +189,15 @@ export async function fetchSession(): Promise<SessionUser | null> {
   return user;
 }
 
+/**
+ * Whether WhatsApp codes are on (server OTP_ENABLED). The website reads it from
+ * the signed-out /api/auth/session answer; older servers don't send it (= on).
+ */
+export async function otpEnabled(): Promise<boolean> {
+  const res = await apiRequest<{ otp?: boolean }>('/api/auth/session');
+  return res?.otp !== false;
+}
+
 export async function logout(): Promise<void> {
   await apiRequest('/api/auth/logout', { method: 'POST', auth: true });
 }

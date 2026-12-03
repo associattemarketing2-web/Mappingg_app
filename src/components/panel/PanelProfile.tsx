@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import ExpoConstants from 'expo-constants';
 import { Image } from 'expo-image';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { config } from '@/constants/config';
 import { colors, fonts, radius, TOUCH } from '@/constants/theme';
 import { iconFor } from './panelTabs';

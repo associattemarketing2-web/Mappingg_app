@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/ui/Text';
 import { Logo } from '@/components/ProjectBits';
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
@@ -150,7 +151,7 @@ const styles = StyleSheet.create({
   cityName: { fontFamily: fonts.bold, fontSize: 17, color: '#fff' },
   cityCount: { fontFamily: fonts.medium, fontSize: 13, color: 'rgba(255,255,255,0.85)' },
   tabs: { flexDirection: 'row', gap: 6, marginTop: 18, marginBottom: 12 },
-  tab: { flex: 1, minHeight: TOUCH, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, paddingHorizontal: 4 },
+  tab: { flex: 1, minWidth: 0, minHeight: TOUCH, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, paddingHorizontal: 4, paddingVertical: 6 },
   tabOn: { backgroundColor: colors.forestTint, borderColor: colors.forest },
   tabText: { fontFamily: fonts.medium, fontSize: 12, color: colors.text, textAlign: 'center' },
   tabTextOn: { fontFamily: fonts.semibold, color: colors.forest },

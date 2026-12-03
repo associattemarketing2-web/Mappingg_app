@@ -1,4 +1,5 @@
-import { StyleSheet, Text, type TextProps } from 'react-native';
+import { StyleSheet, type TextProps } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, fonts } from '@/constants/theme';
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'caption' | 'label' | 'eyebrow';
@@ -6,7 +7,6 @@ type Variant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'captio
 export function AppText({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
   return (
     <Text
-      maxFontSizeMultiplier={1.6}
       accessibilityRole={variant === 'display' || variant === 'title' || variant === 'heading' ? 'header' : undefined}
       style={[styles[variant], style]}
       {...rest}

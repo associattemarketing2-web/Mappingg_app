@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requireOptionalNativeModule } from 'expo';
-import { BackHandler, Pressable, StyleSheet, Text, TurboModuleRegistry, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, TurboModuleRegistry, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { MoreSheet } from '@/components/panel/MoreSheet';
@@ -39,8 +40,8 @@ const PanelWebView: typeof PanelWebViewComponent | null = panelSupported
 type Section = 'shell' | 'editor' | 'intake' | 'profile';
 
 // `native`: panel sections the app shows as its own screens. A developer's
-// Subscription (plans, checkout, invoices) opens the app's subscription screen,
-// so payments go through the native Razorpay checkout.
+// Subscription opens the app's view-only subscription screen (no payments in
+// the app — Google Play payments policy).
 const PANELS: Record<PanelKind, { shell: string; editor: string; intake?: string; own: Record<string, Section>; native: Record<string, Href> }> = {
   admin: { shell: '/dashboard/s-admin', editor: '/dashboard/s-admin/map', intake: '/intake', own: { 'Map Editor': 'editor', 'Projects Intake': 'intake' }, native: {} },
   developer: { shell: '/dashboard/developer', editor: '/dashboard/map', own: { 'Map Editor': 'editor' }, native: { Subscription: '/subscription' } },

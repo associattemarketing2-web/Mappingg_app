@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Redirect, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Brand, FeaturedProjectCard, PAGE_BG, PageBackground, SectionHead, Swoosh } from '@/components/home/HomeBits';
 import { MapPreview } from '@/components/map/MapPreview';
@@ -61,7 +62,9 @@ function Welcome() {
           <Brand tagline />
           <Pressable onPress={() => router.push('/auth/sign-in')} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [styles.signInPill, pressed && styles.pressed]}>
             <Ionicons name="person" size={17} color={colors.forest} />
-            <Text style={styles.signInText}>Sign in</Text>
+            <Text style={styles.signInText} numberOfLines={1}>
+              Sign in
+            </Text>
           </Pressable>
         </View>
 
@@ -89,7 +92,9 @@ function Welcome() {
             >
               <View style={styles.explore}>
                 <Ionicons name="map" size={20} color="#8fe3b8" />
-                <Text style={styles.exploreText}>Explore Map</Text>
+                <Text style={styles.exploreText} numberOfLines={1}>
+                  Explore Map
+                </Text>
                 <Ionicons name="arrow-forward" size={18} color="#fff" />
               </View>
             </Pressable>
@@ -128,7 +133,7 @@ function Welcome() {
             {FEATURES.map((f) => (
               <View key={f.title} style={[styles.feature, { backgroundColor: f.bg }]}>
                 <Ionicons name={f.icon} size={26} color={f.fg} />
-                <Text style={styles.featureTitle} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+                <Text style={styles.featureTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
                   {f.title}
                 </Text>
               </View>
@@ -140,12 +145,16 @@ function Welcome() {
           <Pressable onPress={() => router.push('/auth/sign-up')} accessibilityRole="button" style={({ pressed }) => [styles.primaryWrap, pressed && styles.pressed]}>
             <View style={styles.primary}>
               <Ionicons name="rocket" size={20} color="#ffc078" />
-              <Text style={styles.primaryText}>Sign up free</Text>
+              <Text style={styles.primaryText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                Sign up free
+              </Text>
               <Ionicons name="arrow-forward" size={19} color="#fff" />
             </View>
           </Pressable>
           <Pressable onPress={() => router.push('/auth/sign-in')} accessibilityRole="button" style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-            <Text style={styles.secondaryText}>Sign in</Text>
+            <Text style={styles.secondaryText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              Sign in
+            </Text>
           </Pressable>
         </SafeAreaView>
       </SafeAreaView>
@@ -165,7 +174,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
     height: 44,
-    paddingHorizontal: 18,
+    flexShrink: 0,
+    paddingHorizontal: 16,
     borderRadius: radius.pill,
     backgroundColor: '#fff',
     shadowColor: '#0f3d30',
@@ -179,7 +189,7 @@ const styles = StyleSheet.create({
 
   hero: { minHeight: 330 },
   heroArt: { position: 'absolute', right: -GUTTER, top: -18, width: '50%', height: 330 },
-  exploreWrap: { marginTop: 22, alignSelf: 'flex-start', borderRadius: radius.pill, elevation: 5, shadowColor: '#0a4535', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
+  exploreWrap: { marginTop: 22, alignSelf: 'flex-start', maxWidth: '100%', borderRadius: radius.pill, elevation: 5, shadowColor: '#0a4535', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
   explore: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -201,15 +211,15 @@ const styles = StyleSheet.create({
   featuredList: { gap: 14, paddingHorizontal: GUTTER, paddingBottom: 10 },
 
   features: { flexDirection: 'row', gap: 8 },
-  feature: { flex: 1, height: 96, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 4, borderRadius: 16 },
+  feature: { flex: 1, minWidth: 0, minHeight: 96, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 4, borderRadius: 16 },
   featureTitle: { ...type.tiny, fontFamily: fonts.medium, fontSize: 12, textAlign: 'center', color: colors.ink },
 
   actions: { flexDirection: 'row', gap: 12, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 10, backgroundColor: PAGE_BG },
   primaryWrap: { flex: 1.45, borderRadius: radius.pill, elevation: 6, shadowColor: '#0a4535', shadowOpacity: 0.28, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
-  primary: { flexDirection: 'row', gap: 10, height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0f6a4e', backgroundImage: 'linear-gradient(135deg, #14855f, #0a4f3c)' },
+  primary: { flexDirection: 'row', gap: 8, height: 56, paddingHorizontal: 12, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0f6a4e', backgroundImage: 'linear-gradient(135deg, #14855f, #0a4f3c)' },
   fadeLeft: { backgroundImage: `linear-gradient(90deg, ${PAGE_BG} 0%, rgba(244,250,247,0) 45%)` },
   fadeBottom: { backgroundImage: `linear-gradient(180deg, rgba(244,250,247,0) 70%, ${PAGE_BG} 100%)` },
   primaryText: { fontFamily: fonts.bold, fontSize: 17, color: '#fff' },
-  secondary: { flex: 1, height: 56, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.forest, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  secondary: { flex: 1, height: 56, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.forest, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   secondaryText: { fontFamily: fonts.bold, fontSize: 17, color: colors.forest },
 });

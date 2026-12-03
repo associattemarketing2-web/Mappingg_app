@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert as RNAlert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert as RNAlert, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/ui/Text';
 import { Alert, B, Badge, Card, Chip, Empty, ListRow, Msg, subStyles } from '@/components/subscription/SubUi';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -136,8 +137,8 @@ export default function CrmScreen() {
       <View style={subStyles.stack}>
         <Text style={subStyles.muted}>Your own client leads — private to you. Nothing here is shared with other partners or developers.</Text>
         {locked ? (
-          <Alert tone="warn" icon="lock-closed" action={<Chip tone="primary" title="See plans" onPress={() => router.push('/subscription')} />}>
-            <B>Lead management is part of Pro and Pro Max.</B> {leads!.length ? 'Your saved leads are still here to view.' : ''} Upgrade to add and track client leads.
+          <Alert tone="warn" icon="lock-closed">
+            <B>Lead management is part of Pro and Pro Max.</B> {leads!.length ? 'Your saved leads are still here to view.' : ''}
           </Alert>
         ) : null}
         {msg ? <Msg text={msg.text} error={msg.err} /> : null}
@@ -237,7 +238,6 @@ export default function CrmScreen() {
           {outlookQ.isError ? (
             <>
               <Text style={subStyles.muted}>Upcoming price revisions published by Mappingg (with their source) are part of Pro Max.</Text>
-              <Chip title="Upgrade" tone="gold" onPress={() => router.push('/subscription')} />
             </>
           ) : outlookQ.isPending ? (
             <Text style={subStyles.muted}>Loading…</Text>
@@ -320,11 +320,11 @@ function LeadCard({
       </View>
       {!locked && !archived ? (
         <View style={styles.selects}>
-          <View style={styles.flex}>
+          <View style={styles.half}>
             <SelectField label="Status" value={l.status} options={STATUSES.map((s) => ({ value: s, label: LABEL[s]! }))} onChange={(v) => onPatch({ status: v })} />
           </View>
           {crm ? (
-            <View style={styles.flex}>
+            <View style={styles.half}>
               <SelectField label="Priority" value={l.priority} options={PRIORITIES} onChange={(v) => onPatch({ priority: v })} />
             </View>
           ) : null}
@@ -349,11 +349,11 @@ function LeadCard({
           {crm ? (
             <>
               <View style={styles.selects}>
-                <View style={styles.flex}>
+                <View style={styles.half}>
                   <SelectField label="Next follow-up" value={fDay} placeholder="No follow-up" options={[{ value: '', label: 'No follow-up' }, ...FOLLOW_DAYS]} onChange={(d) => setFollow(d, fTime)} />
                 </View>
                 {fDay ? (
-                  <View style={styles.flex}>
+                  <View style={styles.half}>
                     <SelectField label="Time" value={fTime} options={TIME_OPTIONS} onChange={(t) => setFollow(fDay, t)} />
                   </View>
                 ) : null}
@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   form: { backgroundColor: colors.land, borderRadius: radius.md, padding: 12 },
   pipe: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pipeItem: { width: '31.5%', borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingVertical: 8, alignItems: 'center', backgroundColor: '#fff' },
+  pipeItem: { flexGrow: 1, flexBasis: '30%', minWidth: 0, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingVertical: 8, alignItems: 'center', backgroundColor: '#fff' },
   pipeOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   pipeN: { fontFamily: fonts.extrabold, fontSize: 18, color: colors.ink },
   pipeLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
@@ -403,7 +403,8 @@ const styles = StyleSheet.create({
   meta: { gap: 3 },
   metaText: { fontFamily: fonts.regular, fontSize: 13, color: colors.text },
   link: { fontFamily: fonts.semibold, fontSize: 13, color: colors.forest },
-  selects: { flexDirection: 'row', gap: 8 },
+  selects: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  half: { flexGrow: 1, flexBasis: 140, minWidth: 0 },
   details: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 },
   noteRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   addBtn: { marginTop: 26 },

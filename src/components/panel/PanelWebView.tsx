@@ -75,6 +75,9 @@ const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref
 
 const ORIGIN = config.apiBaseUrl;
 // Paths that belong to the panels and stay inside the WebView.
+// Payment gateways: the app sells nothing (Google Play payments policy), so a panel
+// page can't open a checkout inside the app or send the user to one.
+const PAYMENT_HOSTS = /(^|\.)razorpay\.com$/i;
 const PANEL_PATHS = /^\/(dashboard|intake|partners|s-admin|api|rest|legacy|_next|submit)(\/|\?|$)/;
 
 function parse(url: string): URL | null {
@@ -148,12 +151,15 @@ export const PanelWebView = forwardRef<PanelWebViewHandle, Props>(function Panel
         onOpenIntake(u.hash);
         return;
       }
-      // Plans, checkout and invoices open the app's own screens (payments use the native checkout).
-      const appRoute = ours && onAppRoute ? appRouteForSitePath(u.pathname, u.search) : null;
+      // Payment pages never open from the app (Google Play payments policy).
+      if (PAYMENT_HOSTS.test(u.hostname)) return;
+      // Plans and invoices open the app's own (view-only) screens.
+      const appRoute = ours && onAppRoute ? appRouteForSitePath(u.pathname) : null;
       if (appRoute) {
         onAppRoute!(appRoute);
         return;
       }
+      if (ours && appRouteForSitePath(u.pathname)) return;
       const project = ours ? /^\/projects\/([^/]+)\/?$/.exec(u.pathname) : null;
       if (project && onOpenProject) {
         onOpenProject(decodeURIComponent(project[1]!));
@@ -253,15 +259,17 @@ export const PanelWebView = forwardRef<PanelWebViewHandle, Props>(function Panel
     (req: WebViewNavigation & { isTopFrame?: boolean }) => {
       const url = req.url;
       if (!url || url.startsWith('about:') || url.startsWith('data:') || url.startsWith('blob:')) return true;
-      if (req.isTopFrame === false) return true;
       const u = parse(url);
+      // No payment gateway loads in the panel, not even in a frame.
+      if (u && PAYMENT_HOSTS.test(u.hostname)) return false;
+      if (req.isTopFrame === false) return true;
       if (!u) return false;
       const ours = u.origin === parse(ORIGIN)?.origin;
       if (ours) {
         // The boot page itself (baseUrl) and every panel page stay in the WebView.
         if (!booted.current && url === `${ORIGIN}/`) return true;
         // …except account pages the app shows itself (subscription, invoices, pricing).
-        if (onAppRoute && appRouteForSitePath(u.pathname, u.search)) {
+        if (onAppRoute && appRouteForSitePath(u.pathname)) {
           openExternal(url);
           return false;
         }

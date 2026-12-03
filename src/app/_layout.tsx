@@ -77,9 +77,7 @@ export default function RootLayout() {
                 <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
                 <Stack.Screen name="contact" options={{ title: 'Contact us' }} />
                 <Stack.Screen name="subscription/index" options={{ title: 'My subscription' }} />
-                <Stack.Screen name="subscription/checkout" options={{ title: 'Checkout', presentation: 'modal' }} />
                 <Stack.Screen name="subscription/invoice/[id]" options={{ title: 'Invoice' }} />
-                <Stack.Screen name="pricing" options={{ title: 'Pricing plans' }} />
                 <Stack.Screen name="crm" options={{ title: 'Leads & CRM' }} />
                 <Stack.Screen name="premium" options={{ title: 'Premium tools' }} />
                 <Stack.Screen name="delete-account" options={{ title: 'Delete account', presentation: 'modal' }} />

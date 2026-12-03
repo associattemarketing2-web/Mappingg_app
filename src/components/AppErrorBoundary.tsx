@@ -1,7 +1,8 @@
 import type { ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 
 // Shown instead of a blank screen when a screen crashes while rendering.
 // Expo Router renders it outside the app's providers (and possibly before the

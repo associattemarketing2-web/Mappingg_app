@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius } from '@/constants/theme';
 import type { BarItem } from './PanelTabBar';
@@ -14,7 +15,7 @@ export function MoreSheet({ open, items, active, onPick, onClose }: { open: bool
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.grip} />
         <Text style={styles.title}>More</Text>
-        <View style={styles.grid}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
           {items.map((t) => {
             const on = t.label === active;
             const ic = t.icon || iconFor(t.label);
@@ -40,7 +41,7 @@ export function MoreSheet({ open, items, active, onPick, onClose }: { open: bool
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -48,9 +49,10 @@ export function MoreSheet({ open, items, active, onPick, onClose }: { open: bool
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.overlay },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10 },
+  sheet: { maxHeight: '85%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10 },
   grip: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line, marginBottom: 12 },
   title: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, marginBottom: 14, marginLeft: 4 },
+  scroll: { flexGrow: 0 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   tile: { width: '33.33%', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 4, borderRadius: radius.md, gap: 8 },
   tileOn: { backgroundColor: colors.forestTint },

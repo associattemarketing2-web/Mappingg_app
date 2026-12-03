@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { asPinStatus, listStatusLabel } from '@/constants/status';
 import { colors, fonts, radius, type } from '@/constants/theme';
 import { shown } from '@/lib/fieldVisibility';
@@ -22,8 +23,10 @@ export function Brand({ tagline }: { tagline?: boolean }) {
   return (
     <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="Mappingg">
       <Image source={require('@assets/images/mappingg-mark.png')} style={styles.mark} contentFit="contain" />
-      <View>
-        <Text style={styles.word}>Mappingg</Text>
+      <View style={styles.brandText}>
+        <Text style={styles.word} numberOfLines={1}>
+          Mappingg
+        </Text>
         {tagline ? <Text style={styles.tagline}>Explore · Discover · Invest</Text> : null}
       </View>
     </View>
@@ -38,7 +41,7 @@ export function Swoosh({ width = 120, style }: { width?: number; style?: object 
 export function SectionHead({ title, action, onAction, swoosh }: { title: string; action?: string; onAction?(): void; swoosh?: boolean }) {
   return (
     <View style={styles.sectionHead}>
-      <View>
+      <View style={styles.sectionTitleWrap}>
         <Text style={styles.sectionTitle} accessibilityRole="header">
           {title}
         </Text>
@@ -163,13 +166,15 @@ const styles = StyleSheet.create({
     backgroundImage: `linear-gradient(180deg, #dff1ea 0%, #eef7f3 35%, ${PAGE_BG} 100%)`,
   },
 
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brand: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandText: { flexShrink: 1 },
   mark: { width: 34, height: 44 },
   word: { fontFamily: fonts.extrabold, fontSize: 25, lineHeight: 30, letterSpacing: -0.8, color: colors.forestDeep },
   tagline: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, letterSpacing: 0.2, color: colors.muted },
 
   swoosh: { height: 4, borderRadius: 2, backgroundColor: '#f5b70a', transform: [{ rotate: '-3deg' }] },
-  sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 32, marginBottom: 14 },
+  sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginTop: 32, marginBottom: 14 },
+  sectionTitleWrap: { flexShrink: 1 },
   sectionTitle: { ...type.h2, color: colors.ink },
   sectionSwoosh: { position: 'absolute', right: -40, bottom: -4 },
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: 3 },
@@ -206,7 +211,7 @@ const styles = StyleSheet.create({
   title: { ...type.h3, color: colors.ink },
   metaRow: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 4 },
   meta: { flex: 1, fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: colors.muted },
-  status: { marginTop: 10, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
+  status: { marginTop: 10, alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   statusText: { ...type.tiny, fontFamily: fonts.medium },
   priceRow: { marginTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   price: { flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.forestDeep },

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, fonts, radius, TOUCH } from '@/constants/theme';
 import { OptionSheet, type Option } from './OptionSheet';
 import { fieldStyles } from './TextField';

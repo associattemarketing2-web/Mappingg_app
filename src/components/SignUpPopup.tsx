@@ -3,7 +3,8 @@ import { requireOptionalNativeModule } from 'expo';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { siteLink } from '@/constants/contact';
 import { colors, fonts, radius } from '@/constants/theme';
@@ -79,7 +80,7 @@ export function SignUpPopup({ reason, remaining, onClose }: Props) {
       <Animated.View style={[styles.backdrop, { opacity: anim }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
       </Animated.View>
-      <View style={styles.wrap} pointerEvents="box-none">
+      <View style={[styles.wrap, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
         <Animated.View
           style={[
             styles.card,
@@ -93,7 +94,8 @@ export function SignUpPopup({ reason, remaining, onClose }: Props) {
             <Ionicons name="close" size={20} color="#fff" />
           </Pressable>
 
-          <View style={styles.body}>
+          {/* Short phones: the text and buttons scroll under the video instead of running off the screen. */}
+          <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body} bounces={false}>
             <View style={styles.brand}>
               <View style={styles.mark} />
               <Text style={styles.brandText}>
@@ -127,7 +129,7 @@ export function SignUpPopup({ reason, remaining, onClose }: Props) {
                 {shown === 'welcome' && remaining > 0 ? `Maybe later — explore ${remaining} projects free` : 'Maybe later'}
               </Text>
             </Pressable>
-          </View>
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>
@@ -158,7 +160,7 @@ function HowToVideo({ playing }: { playing: boolean }) {
 const styles = StyleSheet.create({
   backdrop: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(8, 20, 16, 0.62)' },
   wrap: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 14 },
-  card: { backgroundColor: '#fff', borderRadius: 26, overflow: 'hidden', maxWidth: 480, width: '100%', alignSelf: 'center' },
+  card: { backgroundColor: '#fff', borderRadius: 26, overflow: 'hidden', maxWidth: 480, maxHeight: '100%', width: '100%', alignSelf: 'center' },
   video: { width: '100%', aspectRatio: 16 / 9, backgroundColor: colors.forestDeep },
   caption: {
     position: 'absolute',
@@ -186,6 +188,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  bodyScroll: { flexGrow: 0, flexShrink: 1 },
   body: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', marginBottom: 6 },
   mark: { width: 14, height: 14, borderRadius: 7, borderBottomRightRadius: 2, backgroundColor: colors.forest, transform: [{ rotate: '45deg' }] },
@@ -208,7 +211,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   secondaryText: { fontFamily: fonts.bold, fontSize: 16, color: colors.forest },
-  later: { alignSelf: 'center', paddingVertical: 10, marginTop: 2 },
-  laterText: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
+  later: { alignSelf: 'center', maxWidth: '100%', paddingVertical: 10, marginTop: 2 },
+  laterText: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted, textAlign: 'center' },
   pressed: { opacity: 0.85 },
 });

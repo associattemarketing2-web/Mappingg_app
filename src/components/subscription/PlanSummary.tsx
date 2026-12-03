@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, fonts } from '@/constants/theme';
 import { fmtDate, getMySubscription, isPaidActive, subKeys } from '@/services/subscriptions';
 import { Alert, Badge, Card, Chip, Meter, subStyles, usageLabel } from './SubUi';
@@ -26,13 +27,12 @@ export function PlanSummary({ links = [] }: { links?: { href: Href; label: strin
   const paid = isPaidActive(me);
   const tone = me.status === 'PAST_DUE' ? 'bad' : paid && me.days_left <= 7 ? 'warn' : paid ? 'ok' : 'free';
   const statusText = me.status === 'PAST_DUE' ? 'Renewal due' : paid ? (sub!.cancel_at_period_end ? `Ends ${fmtDate(sub!.expires_at)}` : `Renews ${fmtDate(sub!.expires_at)}`) : 'Free plan';
-  const upgrade = me.available.filter((p) => !p.is_free && p.code !== me.plan?.code).sort((a, b) => a.price_paise - b.price_paise)[0];
 
   return (
     <Card icon="ribbon" title={`${me.plan?.name || 'Free'} plan`} right={<Badge tone={tone}>{statusText}</Badge>}>
       {paid && me.days_left <= 7 ? (
         <Alert tone="warn" icon="time">
-          {me.status === 'PAST_DUE' ? `Your plan ended on ${fmtDate(sub!.expires_at)} — renew to keep paid features.` : `${me.days_left} day${me.days_left === 1 ? '' : 's'} left on your plan.`}
+          {me.status === 'PAST_DUE' ? `Your plan ended on ${fmtDate(sub!.expires_at)}.` : `${me.days_left} day${me.days_left === 1 ? '' : 's'} left on your plan.`}
         </Alert>
       ) : null}
       {me.usage
@@ -55,11 +55,10 @@ export function PlanSummary({ links = [] }: { links?: { href: Href; label: strin
         </Text>
       ) : null}
       <View style={subStyles.row}>
-        <Chip tone="primary" icon="ribbon" title="Manage subscription" onPress={() => router.push('/subscription')} />
+        <Chip tone="primary" icon="ribbon" title="My subscription" onPress={() => router.push('/subscription')} />
         {links.map((l) => (
           <Chip key={l.label} icon={l.icon} title={l.label} onPress={() => router.push(l.href)} />
         ))}
-        {!paid && upgrade ? <Chip tone="gold" title={`Upgrade to ${upgrade.name}`} onPress={() => router.push({ pathname: '/subscription', params: { plan: upgrade.code } })} /> : null}
       </View>
     </Card>
   );

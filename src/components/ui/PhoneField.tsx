@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/ui/Text';
 import { COUNTRY_CODES } from '@/constants/countryCodes';
 import { colors, fonts, radius, TOUCH } from '@/constants/theme';
 import { PHONE_DIGITS } from '@/lib/phone';
@@ -89,9 +90,9 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     borderRightColor: colors.line,
   },
-  codeText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
-  input: { flex: 1, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
-  count: { paddingHorizontal: 12, fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
+  codeText: { flexShrink: 0, fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  input: { flex: 1, minWidth: 0, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
+  count: { flexShrink: 0, paddingHorizontal: 12, fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
   countOk: { color: colors.success, fontSize: 15 },
   error: { marginTop: 5, color: colors.danger, fontFamily: fonts.medium, fontSize: 13 },
 });

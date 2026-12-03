@@ -12,7 +12,8 @@ import {
   type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
 import { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import ExpoConstants from 'expo-constants';
 import { BUILT_IN_INFRA, INFRA_SIZES, isBridgeLike, type InfraTypeMeta } from '@/constants/infra';
 import { mapTiles, tileUserAgent } from '@/constants/mapTiles';
@@ -284,7 +285,7 @@ const LiveMapInner = forwardRef<LiveMapHandle, Props>(function LiveMap(latest, r
         maxzoom={mapTiles.street.maxzoom}
         attribution={mapTiles.street.attribution}
       >
-        <Layer
+        <Layer key="street-tiles"
           id="street-tiles"
           type="raster"
           layout={{ visibility: basemap === 'satellite' ? 'none' : 'visible' }}
@@ -302,13 +303,13 @@ const LiveMapInner = forwardRef<LiveMapHandle, Props>(function LiveMap(latest, r
         maxzoom={mapTiles.satellite.maxzoom}
         attribution={mapTiles.satellite.attribution}
       >
-        <Layer id="satellite-tiles" type="raster" layout={{ visibility: basemap === 'satellite' ? 'visible' : 'none' }} />
+        <Layer key="satellite-tiles" id="satellite-tiles" type="raster" layout={{ visibility: basemap === 'satellite' ? 'visible' : 'none' }} />
       </RasterSource>
 
       {boundaryFeature ? (
         <GeoJSONSource id="boundary" data={boundaryFeature}>
-          <Layer id="boundary-fill" type="fill" paint={{ 'fill-color': '#e74c3c', 'fill-opacity': 0.03 }} />
-          <Layer id="boundary-line" type="line" paint={{ 'line-color': '#e74c3c', 'line-width': 2, 'line-dasharray': [2.5, 2.5] }} />
+          <Layer key="boundary-fill" id="boundary-fill" type="fill" paint={{ 'fill-color': '#e74c3c', 'fill-opacity': 0.03 }} />
+          <Layer key="boundary-line" id="boundary-line" type="line" paint={{ 'line-color': '#e74c3c', 'line-width': 2, 'line-dasharray': [2.5, 2.5] }} />
         </GeoJSONSource>
       ) : null}
 
@@ -323,28 +324,28 @@ const LiveMapInner = forwardRef<LiveMapHandle, Props>(function LiveMap(latest, r
           if (road && (road.title || road.notes)) props.onRoadPress(road);
         }}
       >
-        <Layer
+        <Layer key="road-bridge-casing"
           id="road-bridge-casing"
           type="line"
           filter={['==', ['get', 'bridge'], true]}
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
           paint={{ 'line-color': '#ffffff', 'line-width': ['+', ['get', 'width'], 6], 'line-opacity': 0.9 }}
         />
-        <Layer
+        <Layer key="road-solid"
           id="road-solid"
           type="line"
           filter={['==', ['get', 'kind'], 'solid']}
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
           paint={{ 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-opacity': 0.95 }}
         />
-        <Layer
+        <Layer key="road-proposed"
           id="road-proposed"
           type="line"
           filter={['==', ['get', 'kind'], 'proposed']}
           layout={{ 'line-join': 'round' }}
           paint={{ 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-opacity': 0.95, 'line-dasharray': [2, 1.6] }}
         />
-        <Layer
+        <Layer key="road-metro"
           id="road-metro"
           type="line"
           filter={['==', ['get', 'kind'], 'metro']}
@@ -366,14 +367,17 @@ const LiveMapInner = forwardRef<LiveMapHandle, Props>(function LiveMap(latest, r
           if (pin) props.onPinPress(pin);
         }}
       >
+        {/* Every layer here has a key: the source drops a null child (no radar
+            when nothing is highlighted), and unkeyed layers would then shift into
+            each other's place — MapLibre throws "`id` cannot be changed". */}
         {/* Rings drawn around the pin's round head (30pt above the tip, scaled per
             pin size). circle-translate can't vary per pin, so one layer per size. */}
         {/* Paused while the map moves, so panning and zooming stay smooth. */}
-        {anyHighlighted ? <RadarLayers animate={animate && !moving} /> : null}
+        {anyHighlighted ? <RadarLayers key="radar" animate={animate && !moving} /> : null}
         {PIN_SIZES.map((size) => {
           const s = PIN_SCALE[size];
           const lift: [number, number] = [0, -HEAD_Y * s];
-          return [
+          return (
             <Layer
               key={`sel-${size}`}
               id={`pin-selected-${size}`}
@@ -386,11 +390,11 @@ const LiveMapInner = forwardRef<LiveMapHandle, Props>(function LiveMap(latest, r
                 'circle-stroke-width': 3,
                 'circle-translate': lift,
               }}
-            />,
-          ];
+            />
+          );
         })}
         {/* The teardrop pin itself — tip on the project's coordinate. */}
-        <Layer
+        <Layer key="pin-shape"
           id="pin-shape"
           type="symbol"
           layout={{
@@ -403,7 +407,7 @@ const LiveMapInner = forwardRef<LiveMapHandle, Props>(function LiveMap(latest, r
           }}
         />
         {/* Project logo on the pin's white face. */}
-        <Layer
+        <Layer key="pin-logo"
           id="pin-logo"
           type="symbol"
           filter={['==', ['get', 'hasImage'], true]}
@@ -491,7 +495,8 @@ export const LiveMap = memo(
 /** The website's pulsing radar ring on highlighted pins: grows from 0.6x to
  * 2.6x of the 28pt head while fading out, every 1.6s. Own state, so only these
  * layers update on each tick. */
-function RadarLayers({ animate }: { animate: boolean }) {
+/** `source`: given by the parent source to its children; passed on to these layers. */
+function RadarLayers({ animate, source }: { animate: boolean; source?: string }) {
   const [radar, setRadar] = useState({ radius: 14, opacity: 0 });
   useEffect(() => {
     // Each tick re-renders map layers; don't spend battery on it while the map is hidden.
@@ -512,6 +517,7 @@ function RadarLayers({ animate }: { animate: boolean }) {
           <Layer
             key={size}
             id={`pin-radar-${size}`}
+            source={source}
             type="circle"
             filter={['all', ['==', ['get', 'highlighted'], true], ['==', ['get', 'size'], size]]}
             paint={{

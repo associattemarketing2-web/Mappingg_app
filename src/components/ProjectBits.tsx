@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { mapStatusLabel, statusColor } from '@/constants/status';
 import { colors, fonts, radius } from '@/constants/theme';
 
@@ -40,7 +41,7 @@ export function Logo({ uri, size = 56, style, label }: { uri: string | null | un
 }
 
 const styles = StyleSheet.create({
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
+  badge: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   badgeText: { color: '#fff', fontFamily: fonts.semibold, fontSize: 12 },
   chip: {
     paddingHorizontal: 10,
@@ -49,7 +50,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.land,
     borderWidth: 1,
     borderColor: colors.line,
-    maxWidth: 220,
+    maxWidth: '100%',
   },
   chipGreen: { backgroundColor: colors.park50, borderColor: '#cfe6c6' },
   chipText: { fontFamily: fonts.medium, fontSize: 12, color: colors.text },

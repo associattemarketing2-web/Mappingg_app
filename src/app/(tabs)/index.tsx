@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Brand, FeaturedProjectCard, PAGE_BG, PageBackground, SectionHead } from '@/components/home/HomeBits';
 import { MapGate } from '@/components/map/MapGate';
@@ -107,7 +108,9 @@ function Home() {
           <View style={styles.searchRow}>
             <Pressable onPress={() => router.push({ pathname: '/map', params: { search: String(Date.now()) } })} accessibilityRole="search" accessibilityLabel="Search projects and areas" style={styles.search}>
               <Ionicons name="search" size={21} color={colors.ink} />
-              <Text style={styles.searchText}>Search projects, areas…</Text>
+              <Text style={styles.searchText} numberOfLines={1}>
+                Search projects, areas…
+              </Text>
             </Pressable>
             <Pressable onPress={() => router.push('/projects')} accessibilityRole="button" accessibilityLabel="Filters" style={styles.filter}>
               <Ionicons name="options-outline" size={23} color={colors.forestDeep} />
@@ -156,8 +159,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: PAGE_BG },
   flex: { flex: 1 },
   content: { paddingHorizontal: GUTTER, paddingTop: 6, paddingBottom: 28 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerBtns: { flexDirection: 'row', gap: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  headerBtns: { flexShrink: 0, flexDirection: 'row', gap: 10 },
   panelBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 46, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.forestDeep },
   panelBtnText: { ...type.small, fontFamily: fonts.semibold, color: '#fff' },
   iconBtn: {
@@ -173,6 +176,7 @@ const styles = StyleSheet.create({
   cityChip: {
     marginTop: 18,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -190,6 +194,7 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20, marginBottom: 16 },
   search: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

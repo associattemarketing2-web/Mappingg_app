@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Alert as RNAlert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert as RNAlert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Alert, B, Badge, Card, Chip, Empty, ListRow, Msg, subStyles } from '@/components/subscription/SubUi';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -58,13 +59,12 @@ export default function PremiumScreen() {
   const can = (k: string) => canUse(d, k);
   const premium = d.plan?.code === 'buyer_premium' || (!!d.plan && !d.plan.is_free);
   const saved = [...new Set([...favs.pins, ...compare.pins])].slice(0, 30);
-  const upgrade = () => router.push({ pathname: '/subscription', params: { plan: 'buyer_premium' } });
-  const locked = (title: string, text: string) => <Locked title={title} text={text} onUpgrade={upgrade} />;
+  const locked = (title: string, text: string) => <Locked title={title} text={text} />;
 
   return (
     <Screen background={colors.land} onRefresh={() => void me.refetch()} refreshing={me.isRefetching}>
       <View style={subStyles.stack}>
-        <Text style={subStyles.muted}>{premium ? 'Your Buyer Premium tools.' : 'The loan calculator is free. Upgrade to Buyer Premium for the rest.'}</Text>
+        <Text style={subStyles.muted}>{premium ? 'Your Buyer Premium tools.' : 'The loan calculator is free. The other tools are part of Buyer Premium.'}</Text>
 
         {can('buyer_loan_tools') ? <EmiCalculator /> : locked('Loan calculator', 'not included in your plan.')}
 
@@ -116,9 +116,9 @@ export default function PremiumScreen() {
   );
 }
 
-function Locked({ title, text, onUpgrade }: { title: string; text: string; onUpgrade: () => void }) {
+function Locked({ title, text }: { title: string; text: string }) {
   return (
-    <Alert tone="neutral" icon="lock-closed" action={<Chip tone="gold" title="Upgrade" onPress={onUpgrade} />}>
+    <Alert tone="neutral" icon="lock-closed">
       <B>{title}</B> — {text}
     </Alert>
   );
@@ -574,7 +574,7 @@ function VastuGuide() {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
-  half: { width: '50%', paddingHorizontal: 4 },
+  half: { flexGrow: 1, flexBasis: '50%', minWidth: 150, paddingHorizontal: 4 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stat: { flexGrow: 1, minWidth: '45%', backgroundColor: colors.forestTint, borderRadius: radius.md, padding: 10 },
   statKey: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },

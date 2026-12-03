@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { forwardRef, useCallback, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { STATUS_COLOR, type PinStatus } from '@/constants/status';
 import { colors, fonts, radius, shadow, type } from '@/constants/theme';
 import { withTimeout } from '@/lib/async';
@@ -69,6 +70,9 @@ export function MapPreview({
   liveBadge,
 }: Props) {
   const bleed = variant === 'bleed';
+  // Short phones get a shorter map, so the page around it still shows.
+  const screen = useWindowDimensions();
+  const boxHeight = Math.round(Math.min(height, Math.max(260, screen.height * 0.55)));
   const map = useRef<LiveMapHandle>(null);
   const [selected, setSelected] = useState<Pin | null>(null);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
@@ -103,7 +107,7 @@ export function MapPreview({
 
   return (
     <View
-      style={[bleed ? styles.bleed : styles.card, { height }]}
+      style={[bleed ? styles.bleed : styles.card, { height: boxHeight }]}
       onTouchStart={() => onTouching?.(true)}
       onTouchEnd={() => onTouching?.(false)}
       onTouchCancel={() => onTouching?.(false)}
@@ -197,7 +201,9 @@ export function LiveBadge({ text, style }: { text: string; style?: object }) {
   return (
     <View style={[styles.live, style]} pointerEvents="none">
       <View style={styles.liveDot} />
-      <Text style={styles.liveText}>{text}</Text>
+      <Text style={styles.liveText} numberOfLines={1}>
+        {text}
+      </Text>
     </View>
   );
 }
@@ -289,7 +295,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  calloutBody: { flex: 1 },
+  calloutBody: { flex: 1, minWidth: 0 },
   calloutTitle: { ...type.h3, fontSize: 14.5, color: colors.ink },
   calloutPrice: { ...type.bodyStrong, fontFamily: fonts.bold, marginTop: 1, color: colors.forestDeep },
   round: {
@@ -313,20 +319,23 @@ const styles = StyleSheet.create({
     right: 14,
     bottom: 12,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-around',
+    rowGap: 4,
+    columnGap: 10,
     paddingHorizontal: 10,
     paddingVertical: 10,
-    borderRadius: radius.pill,
+    borderRadius: 22,
     backgroundColor: '#fff',
     ...shadow.card,
     elevation: 4,
   },
-  liveBadge: { position: 'absolute', left: 14, bottom: 14 },
+  liveBadge: { position: 'absolute', left: 14, bottom: 14, maxWidth: '75%' },
   live: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: 38,
+    minHeight: 38,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     backgroundColor: '#fff',
@@ -335,7 +344,7 @@ const styles = StyleSheet.create({
   },
   liveDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: '#22b35e' },
   liveText: { ...type.small, fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   legendText: { ...type.small, fontSize: 12.5, color: colors.ink },
 });

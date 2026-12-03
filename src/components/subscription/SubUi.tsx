@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { type ReactNode } from 'react';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, fonts, radius, TOUCH } from '@/constants/theme';
-import { formatInr, limitText, shownLimits, unitLabel, type PublicPlan, type UsageState } from '@/services/subscriptions';
+import { limitText, shownLimits, type PublicPlan, type UsageState } from '@/services/subscriptions';
 import { fmtDate } from '@/services/subscriptions';
 
 // Building blocks of the subscription screens (website: components/subscriptions/
@@ -168,101 +169,6 @@ export function FeatureList({ plan, excluded = 0 }: { plan: PublicPlan; excluded
   );
 }
 
-/** Plan cards (website: PlanGrid). The call to action comes from the screen. */
-export function PlanCards({ plans, currentCode, cta }: { plans: PublicPlan[]; currentCode?: string | null; cta: (p: PublicPlan) => ReactNode }) {
-  return (
-    <View style={s.plans}>
-      {plans.map((p) => (
-        <View key={p.code} style={[s.plan, p.recommended && s.planRec, currentCode === p.code && s.planCurrent]}>
-          {p.recommended ? (
-            <View style={s.ribbon}>
-              <Text style={s.ribbonText}>★ Recommended</Text>
-            </View>
-          ) : null}
-          <View style={s.planHead}>
-            <Text style={s.planName}>{p.name}</Text>
-            {p.is_free ? <Badge tone="free">Free</Badge> : <Badge tone="premium" icon="ribbon">Premium</Badge>}
-            {currentCode === p.code ? <Badge tone="ok">Your plan</Badge> : null}
-          </View>
-          {p.tagline ? <Text style={s.tag}>{p.tagline}</Text> : null}
-          <View style={s.price}>
-            <Text style={s.priceBig}>{p.is_free ? '₹0' : formatInr(p.price_paise)}</Text>
-            <Text style={s.priceUnit}>{unitLabel(p)}</Text>
-          </View>
-          <FeatureList plan={p} excluded={3} />
-          <View style={s.planCta}>{cta(p)}</View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** Feature-by-feature comparison (website: PlanCompare — collapsed by default). */
-export function PlanCompare({ plans, open: initial = false }: { plans: PublicPlan[]; open?: boolean }) {
-  const [open, setOpen] = useState(initial);
-  if (!plans.length) return null;
-  const first = plans[0]!;
-  const COL = 118;
-  const LABEL = 170;
-  return (
-    <View style={s.compare}>
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={s.compareHead}>
-        <Text style={s.compareTitle}>Compare every feature</Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.forest} />
-      </Pressable>
-      {open ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator>
-          <View>
-            <View style={[s.tr, s.trHead]}>
-              <Text style={[s.th, { width: LABEL }]}>Feature</Text>
-              {plans.map((p) => (
-                <Text key={p.code} style={[s.th, s.center, { width: COL }]}>
-                  {p.name}
-                </Text>
-              ))}
-            </View>
-            <View style={s.tr}>
-              <Text style={[s.td, { width: LABEL }]}>Price</Text>
-              {plans.map((p) => (
-                <View key={p.code} style={[s.tdBox, { width: COL }]}>
-                  <Text style={[s.td, s.center, s.b]}>{p.is_free ? '₹0' : formatInr(p.price_paise)}</Text>
-                  <Text style={[s.small, s.center]}>{unitLabel(p)}</Text>
-                </View>
-              ))}
-            </View>
-            {first.limits.map((lim) => (
-              <View key={lim.key} style={s.tr}>
-                <Text style={[s.td, { width: LABEL }]}>{lim.label}</Text>
-                {plans.map((p) => {
-                  const l = p.limits.find((x) => x.key === lim.key);
-                  return (
-                    <Text key={p.code} style={[s.td, s.center, { width: COL }]}>
-                      {l ? (l.value === null ? 'Unlimited' : String(l.value)) : '—'}
-                    </Text>
-                  );
-                })}
-              </View>
-            ))}
-            {first.features.map((f) => (
-              <View key={f.key} style={s.tr}>
-                <Text style={[s.td, { width: LABEL }]}>{f.label}</Text>
-                {plans.map((p) => {
-                  const on = !!p.features.find((x) => x.key === f.key)?.included;
-                  return (
-                    <View key={p.code} style={[s.tdBox, { width: COL }]} accessibilityLabel={on ? 'Included' : 'Not included'}>
-                      <Ionicons name={on ? 'checkmark-circle' : 'remove'} size={18} color={on ? colors.park : '#a3aaa6'} />
-                    </View>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-        </ScrollView>
-      ) : null}
-    </View>
-  );
-}
-
 /** Small pill button used inside cards (website: .sub-btn.sm). */
 export function Chip({ title, onPress, tone = 'ghost', icon, disabled }: { title: string; onPress: () => void; tone?: 'ghost' | 'primary' | 'gold'; icon?: IconName; disabled?: boolean }) {
   const bg = tone === 'primary' ? colors.forest : tone === 'gold' ? colors.gold : '#fff';
@@ -297,7 +203,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   cardTitle: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, letterSpacing: -0.2 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start', maxWidth: '100%' },
   badgeText: { fontFamily: fonts.semibold, fontSize: 11.5 },
   alert: { borderWidth: 1, borderRadius: radius.md, padding: 12, gap: 10 },
   alertRow: { flexDirection: 'row', gap: 10 },
@@ -310,7 +216,7 @@ const s = StyleSheet.create({
   meter: { gap: 6 },
   meterRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   meterLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 13.5, color: colors.text },
-  meterVal: { fontFamily: fonts.bold, fontSize: 13.5, color: colors.ink },
+  meterVal: { flexShrink: 0, fontFamily: fonts.bold, fontSize: 13.5, color: colors.ink },
   bar: { height: 8, borderRadius: 4, backgroundColor: colors.land2, overflow: 'hidden' },
   barFill: { height: 8, borderRadius: 4, backgroundColor: colors.forest },
   barHot: { backgroundColor: colors.earth },
@@ -322,7 +228,7 @@ const s = StyleSheet.create({
   li: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   liMain: { flex: 1, minWidth: 0, gap: 2 },
   liTitle: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
-  liRight: { alignItems: 'flex-end', gap: 6 },
+  liRight: { flexShrink: 1, maxWidth: '50%', alignItems: 'flex-end', gap: 6 },
   empty: { fontFamily: fonts.regular, fontSize: 13.5, color: colors.muted, paddingVertical: 6 },
   feats: { gap: 7 },
   feat: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
@@ -332,7 +238,7 @@ const s = StyleSheet.create({
   plan: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: 16, gap: 10, backgroundColor: '#fff' },
   planRec: { borderColor: colors.gold, borderWidth: 2 },
   planCurrent: { backgroundColor: colors.forestTint },
-  ribbon: { alignSelf: 'flex-start', backgroundColor: colors.gold, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  ribbon: { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: colors.gold, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   ribbonText: { color: '#fff', fontFamily: fonts.bold, fontSize: 11.5 },
   planHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   planName: { fontFamily: fonts.extrabold, fontSize: 19, color: colors.ink, letterSpacing: -0.4, marginRight: 2 },
@@ -350,6 +256,6 @@ const s = StyleSheet.create({
   td: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.text, padding: 10 },
   tdBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
   center: { textAlign: 'center' },
-  chip: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1 },
+  chip: { minHeight: 36, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1 },
   chipText: { fontFamily: fonts.semibold, fontSize: 13 },
 });

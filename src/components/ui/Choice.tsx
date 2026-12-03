@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { colors, fonts, radius } from '@/constants/theme';
 import { fieldStyles } from './TextField';
 
@@ -61,7 +62,9 @@ const styles = StyleSheet.create({
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
     minHeight: 42,
+    maxWidth: '100%',
     paddingHorizontal: 14,
+    paddingVertical: 6,
     justifyContent: 'center',
     borderRadius: radius.pill,
     borderWidth: 1.5,
