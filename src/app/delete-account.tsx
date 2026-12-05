@@ -49,7 +49,7 @@ export default function DeleteAccountScreen() {
   const finish = (title: string, message: string) => {
     void signOut().finally(() => {
       if (router.canDismiss()) router.dismissAll();
-      router.replace('/welcome');
+      router.replace('/');
       Alert.alert(title, message);
     });
   };

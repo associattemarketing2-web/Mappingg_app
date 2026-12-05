@@ -10,6 +10,6 @@ export default function LiveMapRoute() {
   const router = useRouter();
   const { status, user } = useAuth();
   if (status === 'loading') return <LoadingState label="Opening the map…" />;
-  if (status === 'signedOut' || !user) return <LiveMapScreen onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />;
+  if (status === 'signedOut' || !user) return <LiveMapScreen onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />;
   return <LiveMapScreen onBack={() => (router.canGoBack() ? router.back() : router.replace('/panel'))} />;
 }

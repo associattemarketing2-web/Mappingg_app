@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { Alert, FlatList, Keyboard, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Keyboard, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { InfoSheet } from '@/components/map/InfoSheet';
@@ -44,8 +44,9 @@ const LOCATION_TIMEOUT_MS = 15_000;
 export default function MapScreen() {
   const { status, user, signOut } = useAuth();
   if (status === 'loading') return <LoadingState label="Opening the map…" />;
-  // Signed out → the app's front page; staff and approved developers → their panel.
-  if (status === 'signedOut' || !user) return <Redirect href="/welcome" />;
+  // Guests get the live map too (a few free pins, then the sign-up popup);
+  // staff and approved developers → their panel.
+  if (status === 'signedOut' || !user) return <LiveMapScreen />;
   if (user.needsMobile) return <MapGate kind="mobile" />;
   if (panelOf(user) && !siteMode.get()) return <Redirect href="/panel" />;
   if (awaitingApproval(user)) return <MapGate kind="pending" onSignOut={signOut} />;
@@ -176,17 +177,21 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
     [gate, pulse],
   );
 
+  const onMapReady = useCallback(() => setMapReady(true), []);
+
   // First view: a shared / linked pin, else the visitor's location, else the full map
-  // (same order as the website's focusOnLoad).
-  // Runs from the map's "finished loading" event.
-  const onMapReady = useCallback(() => {
-    setMapReady(true);
-    if (focusedOnce.current) return;
+  // (same order as the website's focusOnLoad). The map opens straight away; this runs
+  // once both the map and the projects are there.
+  const pinsLoaded = !!pinsQ.data;
+  useEffect(() => {
+    if (!mapReady || !pinsLoaded || focusedOnce.current) return;
     focusedOnce.current = true;
     // A linked project is opened by the effect below; otherwise start near the visitor.
     const linked = params.pin ? allPins.some((p) => p.id === params.pin) : false;
+    // locate is async: it sets state only after awaiting the location permission.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!linked) void locate({ silent: true, ask: true });
-  }, [allPins, locate, params.pin]);
+  }, [allPins, locate, mapReady, params.pin, pinsLoaded]);
 
   // Later "View on map" links (Compare / Favourites / project pages): fly there,
   // then open the card once the camera has arrived (as the website does).
@@ -287,8 +292,7 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
   const buyer = isBuyer(user);
   const agent = isAgent(user);
 
-  // Same note as the website map while the first load has failed and is being retried.
-  if (pinsQ.isPending) return <LoadingState label={pinsQ.failureCount > 0 ? 'Couldn’t load the projects. Retrying…' : 'Loading projects…'} />;
+  // The map opens at once; the projects appear on it as soon as they arrive.
   if (pinsQ.isError && !pinsQ.data) return <ErrorState error={pinsQ.error} onRetry={() => void pinsQ.refetch()} />;
 
   if (mapFailed) {
@@ -376,6 +380,13 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
           </View>
           {!suggestions.length ? (
             <>
+              {pinsQ.isPending ? (
+                // Same note as the website map while the first load has failed and is being retried.
+                <View style={styles.loadingChip} accessibilityRole="progressbar" accessibilityLabel="Loading projects">
+                  <ActivityIndicator size="small" color={colors.forest} />
+                  <Text style={styles.loadingText}>{pinsQ.failureCount > 0 ? 'Couldn’t load the projects. Retrying…' : 'Loading projects…'}</Text>
+                </View>
+              ) : null}
               {searchStatus ? <SearchStatus info={searchStatus} onClear={clearSearch} /> : null}
               <Toolbar
                 basemap={basemap}
@@ -532,6 +543,19 @@ function MapListFallback({ pins, reason, onRetry }: { pins: Pin[]; reason: 'expo
 }
 
 const styles = StyleSheet.create({
+  loadingChip: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    backgroundColor: '#fff',
+    ...shadow.card,
+  },
+  loadingText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
   flex: { flex: 1, backgroundColor: colors.mapPaper },
   top: { position: 'absolute', left: 0, right: 0, top: 0 },
   searchRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

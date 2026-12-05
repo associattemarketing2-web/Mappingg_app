@@ -13,20 +13,23 @@ import { colors, fonts, radius, type } from '@/constants/theme';
 import { cityOf } from '@/lib/entities';
 import { usePins } from '@/hooks/usePublicData';
 import { useFavorites } from '@/hooks/useSavedList';
-import { awaitingApproval, isAgent, panelOf, useAuth } from '@/providers/AuthProvider';
+import { awaitingApproval, isAgent, isDeveloper, panelOf, useAuth } from '@/providers/AuthProvider';
+import { useGuestGate } from '@/providers/GuestGateProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { siteMode } from '@/lib/siteMode';
 import { hasCoords } from '@/services/publicData';
 import type { Pin } from '@/types/models';
 
-// Signed-in home: brand header, project count, search, a live map card of Pune
-// and featured projects. The full-screen map is the "Map" tab.
+// The app's one home page, for everyone: brand header, search, a live map card
+// of Pune and featured projects. Guests see the same page with a Sign in button
+// and a sign-up card (a few free project views, then the sign-up popup).
+// The full-screen map is the "Map" tab.
 
 export default function HomeScreen() {
   const { status, user, signOut } = useAuth();
   if (status === 'loading') return <LoadingState label="Opening Mappingg…" />;
-  // Signed out → the app's front page; staff and approved developers → their panel.
-  if (status === 'signedOut' || !user) return <Redirect href="/welcome" />;
+  if (status === 'signedOut' || !user) return <Home />;
+  // Staff and approved developers → their panel.
   if (user.needsMobile) return <MapGate kind="mobile" />;
   if (panelOf(user) && !siteMode.get()) return <Redirect href="/panel" />;
   if (awaitingApproval(user)) return <MapGate kind="pending" onSignOut={signOut} />;
@@ -37,6 +40,8 @@ function Home() {
   const router = useRouter();
   const toast = useToast();
   const { user } = useAuth();
+  const gate = useGuestGate();
+  const guest = !user;
   const pinsQ = usePins();
   const favorites = useFavorites(toast);
   const agent = isAgent(user);
@@ -53,7 +58,10 @@ function Home() {
       .slice(0, 10);
   }, [projects]);
 
-  const open = (p: Pin) => router.push({ pathname: '/project/[slug]', params: { slug: p.slug } });
+  // Guests get a few free project pages, then the sign-up popup.
+  const open = (p: Pin) => {
+    if (gate.allow('project', p.id)) router.push({ pathname: '/project/[slug]', params: { slug: p.slug } });
+  };
 
   if (pinsQ.isError && !pinsQ.data) return <ErrorState error={pinsQ.error} onRetry={() => void pinsQ.refetch()} />;
 
@@ -66,29 +74,40 @@ function Home() {
           <View style={styles.header}>
             <Brand />
             <View style={styles.headerBtns}>
-              {panelOf(user) ? (
-                // Opened from the panel's logo: the way back to the panel.
-                <Pressable
-                  onPress={() => {
-                    siteMode.set(false);
-                    if (router.canGoBack()) router.back();
-                    else router.replace('/panel');
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Back to your panel"
-                  style={styles.panelBtn}
-                >
-                  <Ionicons name="grid" size={16} color="#fff" />
-                  <Text style={styles.panelBtnText}>Panel</Text>
+              {guest ? (
+                <Pressable onPress={() => router.push('/auth/sign-in')} accessibilityRole="button" style={styles.signInPill}>
+                  <Ionicons name="person" size={17} color={colors.forest} />
+                  <Text style={styles.signInText} numberOfLines={1}>
+                    Sign in
+                  </Text>
                 </Pressable>
               ) : (
-                <Pressable onPress={() => router.push('/notifications')} accessibilityRole="button" accessibilityLabel="Notifications" style={styles.iconBtn}>
-                  <Ionicons name="notifications-outline" size={21} color={colors.forestDeep} />
-                </Pressable>
+                <>
+                  {panelOf(user) ? (
+                    // Opened from the panel's logo: the way back to the panel.
+                    <Pressable
+                      onPress={() => {
+                        siteMode.set(false);
+                        if (router.canGoBack()) router.back();
+                        else router.replace('/panel');
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Back to your panel"
+                      style={styles.panelBtn}
+                    >
+                      <Ionicons name="grid" size={16} color="#fff" />
+                      <Text style={styles.panelBtnText}>Panel</Text>
+                    </Pressable>
+                  ) : isDeveloper(user) ? (
+                    <Pressable onPress={() => router.push('/notifications')} accessibilityRole="button" accessibilityLabel="Notifications" style={styles.iconBtn}>
+                      <Ionicons name="notifications-outline" size={21} color={colors.forestDeep} />
+                    </Pressable>
+                  ) : null}
+                  <Pressable onPress={() => router.push('/account')} accessibilityRole="button" accessibilityLabel="Profile" style={styles.iconBtn}>
+                    <Ionicons name="person" size={19} color={colors.forestDeep} />
+                  </Pressable>
+                </>
               )}
-              <Pressable onPress={() => router.push('/account')} accessibilityRole="button" accessibilityLabel="Profile" style={styles.iconBtn}>
-                <Ionicons name="person" size={19} color={colors.forestDeep} />
-              </Pressable>
             </View>
           </View>
 
@@ -99,7 +118,7 @@ function Home() {
           </Pressable>
 
           <Text style={styles.headline} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
-            Explore {projects.length ? `${projects.length}+ ` : ''}Projects{'\n'}on <Text style={styles.accent}>Live Map</Text>
+            Explore Projects{'\n'}on <Text style={styles.accent}>Live Map</Text>
           </Text>
           <Text style={styles.sub} maxFontSizeMultiplier={1.3}>
             Search, filter and find the perfect property near you.
@@ -122,6 +141,7 @@ function Home() {
             focus={pune}
             loading={pinsQ.isPending}
             height={450}
+            canOpen={(p) => gate.allow('pin', p.id)}
             onOpenProject={open}
             onExpand={() => router.push('/map')}
             onTouching={(t) => setScrollOn(!t)}
@@ -147,6 +167,27 @@ function Home() {
               />
             </>
           ) : null}
+
+          {guest ? (
+            <View style={styles.joinCard}>
+              <Text style={styles.joinTitle} accessibilityRole="header">
+                Create your free account
+              </Text>
+              <Text style={styles.joinText}>Save projects, compare them side by side and enquire in one tap.</Text>
+              <View style={styles.joinBtns}>
+                <Pressable onPress={() => router.push('/auth/sign-up')} accessibilityRole="button" style={[styles.joinBtn, styles.joinPrimary]}>
+                  <Text style={styles.joinPrimaryText} numberOfLines={1}>
+                    Sign up free
+                  </Text>
+                </Pressable>
+                <Pressable onPress={() => router.push('/auth/sign-in')} accessibilityRole="button" style={[styles.joinBtn, styles.joinSecondary]}>
+                  <Text style={styles.joinSecondaryText} numberOfLines={1}>
+                    Sign in
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -161,6 +202,18 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: GUTTER, paddingTop: 6, paddingBottom: 28 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   headerBtns: { flexShrink: 0, flexDirection: 'row', gap: 10 },
+  signInPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    height: 46,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e0ebe5',
+  },
+  signInText: { ...type.bodyStrong, color: colors.forest },
   panelBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 46, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.forestDeep },
   panelBtnText: { ...type.small, fontFamily: fonts.semibold, color: '#fff' },
   iconBtn: {
@@ -221,4 +274,13 @@ const styles = StyleSheet.create({
   },
   bleed: { marginHorizontal: -GUTTER },
   list: { gap: 14, paddingHorizontal: GUTTER, paddingBottom: 10 },
+  joinCard: { marginTop: 18, padding: 18, gap: 8, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e0ebe5' },
+  joinTitle: { ...type.h2, color: colors.ink },
+  joinText: { ...type.body, color: colors.text },
+  joinBtns: { flexDirection: 'row', gap: 10, marginTop: 6 },
+  joinBtn: { flex: 1, height: 50, paddingHorizontal: 10, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  joinPrimary: { backgroundColor: colors.forest },
+  joinPrimaryText: { fontFamily: fonts.bold, fontSize: 16, color: '#fff' },
+  joinSecondary: { borderWidth: 1.5, borderColor: colors.forest, backgroundColor: '#fff' },
+  joinSecondaryText: { fontFamily: fonts.bold, fontSize: 16, color: colors.forest },
 });

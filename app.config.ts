@@ -50,7 +50,8 @@ if (variant === 'production' && process.env.EAS_BUILD === 'true' && process.env.
 const IDS: Record<Variant, { name: string; androidPackage: string; iosBundle: string }> = {
   development: { name: 'Mappingg (Dev)', androidPackage: 'com.mappingg.app.dev', iosBundle: 'com.mappingg.app.dev' },
   preview: { name: 'Mappingg (Preview)', androidPackage: 'com.mappingg.app.preview', iosBundle: 'com.mappingg.app.preview' },
-  production: { name: 'Mappingg', androidPackage: 'com.mappingg.app', iosBundle: 'com.mappingg.app' },
+  // Android package for the Play Console app created in Dec 2026 (com.mappingg.app is used by the earlier listing).
+  production: { name: 'Mappingg', androidPackage: 'app.mappingg.realestate', iosBundle: 'com.mappingg.app' },
 };
 const ids = IDS[variant];
 

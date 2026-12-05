@@ -50,7 +50,7 @@ const PANELS: Record<PanelKind, { shell: string; editor: string; intake?: string
 export default function PanelScreen() {
   const { status, user } = useAuth();
   if (status === 'loading') return <LoadingState label="Opening your panel…" />;
-  if (status === 'signedOut' || !user) return <Redirect href="/welcome" />;
+  if (status === 'signedOut' || !user) return <Redirect href="/" />;
   const kind = panelOf(user);
   if (!kind) return <Redirect href="/" />;
   if (!PanelWebView) {
@@ -209,12 +209,13 @@ function Panel({ kind, PanelWebView }: { kind: PanelKind; PanelWebView: typeof P
     }, []),
   );
 
-  // The logo in the panel header opens the app's own Home page (live map, featured
-  // projects). The panel stays loaded underneath, so "Panel" on Home comes back instantly.
+  // The logo in the panel header opens the panel's first tab (Dashboard) — the
+  // page the app opens on — so the panel never switches to a different home page.
   const goHome = () => {
     setMoreOpen(false);
-    siteMode.set(true);
-    router.push('/');
+    const first = tabs.find((t) => !cfg.own[t.label] && !cfg.native[t.label])?.label;
+    if (first) goShell(first);
+    else setSection('shell');
   };
 
   // ---- Android back button -----------------------------------------------
