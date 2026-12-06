@@ -6,13 +6,36 @@ import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/Text';
-import { Brand, Dots, FeaturedCard, GOLD, GREEN, GREEN_DEEP, HeaderButton, HeroScene, heroStripHeight, IntentTab, LiveMapHead, NeedTile, PAGE_BG, SectionHead, Stat, Step } from '@/components/home/HomeBits';
+import {
+  Brand,
+  CityPill,
+  Dots,
+  FeaturedCard,
+  GREEN,
+  GREEN_DEEP,
+  HeaderButton,
+  HERO_CALLOUT_H,
+  HERO_H,
+  HERO_PHOTO,
+  HERO_PINS,
+  HERO_W,
+  heroCalloutWidth,
+  HeroCallouts,
+  IntentTab,
+  LiveMapHead,
+  NeedTile,
+  PAGE_BG,
+  SectionHead,
+  Stat,
+} from '@/components/home/HomeBits';
 import { MapGate } from '@/components/map/MapGate';
 import { MapPreview } from '@/components/map/MapPreview';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { OptionSheet } from '@/components/ui/OptionSheet';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { colors, fonts } from '@/constants/theme';
-import { cityOf, developerGroups, localityGroups } from '@/lib/entities';
+import { cityFrom, CITY_LABELS, isCityKey, type CityKey } from '@/lib/city';
+import { cityGroups, cityOf, developerGroups, localityGroups } from '@/lib/entities';
 import { haversineKm } from '@/lib/geo';
 import { useLike } from '@/hooks/useLike';
 import { usePins } from '@/hooks/usePublicData';
@@ -24,11 +47,12 @@ import { siteMode } from '@/lib/siteMode';
 import { hasCoords } from '@/services/publicData';
 import type { Pin } from '@/types/models';
 
-// The app's one home page, for everyone: brand header with the bell, "Find,
-// Compare & Choose the Right Property Anywhere" with search, Buy / Invest /
-// Compare / Favorite (Rent hidden for now), the live map, the live numbers,
-// featured projects near the visitor (each with a ♡) and "Explore by need".
-// Profile is in the bottom bar only.
+// The app's one home page, for everyone: over the hero photo the brand, bell
+// and ♡, a city picker, "Find, Compare & Choose the Right Property in <city>"
+// with live counts, three of the city's projects named on the photo's pins and
+// the search bar; then Buy / Invest / Compare / Shortlist (Rent hidden for
+// now), the live map, the live numbers, featured projects (each with a ♡) and
+// "Explore by need". Profile is in the bottom bar only.
 // The full-screen map is the "Map" tab.
 
 export default function HomeScreen() {
@@ -44,7 +68,12 @@ export default function HomeScreen() {
 
 const GUTTER = 18;
 const FEATURED_GAP = 12;
-const SKY = require('@assets/images/hero/sky.webp');
+const WAVE = require('@assets/images/hero/wave.webp');
+/** The design's status bar is this tall (photo pixels); the photo starts that far above the safe area. */
+const PHOTO_STATUS = 80;
+/** Centre of the design's search bar (photo pixels). */
+const PHOTO_SEARCH_Y = 1204;
+const SEARCH_H = 58;
 const count = (n: number) => n.toLocaleString('en-IN');
 
 function Home() {
@@ -60,41 +89,54 @@ function Home() {
   const loc = useUserLocation();
   const [scrollOn, setScrollOn] = useState(true);
   const [page, setPage] = useState(0);
+  // Where the headline and the line under it end (hero coordinates), measured.
+  const [headBottom, setHeadBottom] = useState(0);
+  const [textBottom, setTextBottom] = useState(0);
+  const [picked, setPicked] = useState<CityKey | 'all' | null>(null);
+  const [cityOpen, setCityOpen] = useState(false);
   // Two cards on screen, as in the design; the row scrolls for the rest.
-  const sceneW = Math.min(width, 640);
   const cardW = Math.round(Math.min(300, (width - GUTTER * 2 - FEATURED_GAP) / 2));
 
   const pins = useMemo(() => (pinsQ.data || []).filter(hasCoords), [pinsQ.data]);
   const projects = useMemo(() => pins.filter((p) => p.isProject), [pins]);
-  const pune = useMemo(() => projects.filter((p) => cityOf(p) === 'pune'), [projects]);
-  // With the visitor's location: the nearest live projects, closest first.
-  // Without it: highlighted projects with photos, newest first.
+  const cities = useMemo(() => cityGroups(projects), [projects]);
+  // The city shown: the one picked, else the visitor's own (when we list it), else Pune.
+  const userCity = loc.coords ? cityFrom('', loc.coords.lat, loc.coords.lng) : null;
+  const city: CityKey | 'all' = picked ?? (userCity && cities.some((c) => c.slug === userCity) ? userCity : 'pune');
+  const cityName = city === 'all' ? '' : CITY_LABELS[city].split(' & ')[0]!;
+  const inCity = useMemo(() => (city === 'all' ? projects : projects.filter((p) => cityOf(p) === city)), [city, projects]);
+  // With the visitor's location (and their own city shown): the nearest live
+  // projects, closest first. Otherwise: highlighted projects with photos, newest first.
   const nearby = useMemo(() => {
-    if (!loc.coords) return null;
+    if (!loc.coords || (city !== 'all' && city !== userCity)) return null;
     const { lat, lng } = loc.coords;
-    return projects
+    return inCity
       .filter((p) => p.status !== 'sold')
       .map((p) => ({ p, km: haversineKm(lat, lng, p.lat, p.lng) }))
       .sort((a, b) => a.km - b.km);
-  }, [loc.coords, projects]);
+  }, [city, inCity, loc.coords, userCity]);
   const featured = useMemo((): { p: Pin; km?: number }[] => {
     if (nearby) return nearby.slice(0, 8);
-    const live = projects.filter((p) => p.status !== 'sold');
+    const live = inCity.filter((p) => p.status !== 'sold');
     const hasImg = (p: Pin) => Number(!!(p.image || p.brochureImage));
     return [...live]
       .sort((a, b) => hasImg(b) - hasImg(a) || Number(b.highlighted) - Number(a.highlighted) || (b.updatedAt || '').localeCompare(a.updatedAt || ''))
       .slice(0, 8)
       .map((p) => ({ p }));
-  }, [nearby, projects]);
-  // The live map opens on the projects around the visitor, else on Pune (most listings).
-  const mapFocus = useMemo(() => (nearby ? nearby.slice(0, 12).map((n) => n.p) : pune.length ? pune : projects), [nearby, pune, projects]);
+  }, [nearby, inCity]);
+  // The live map opens on the projects around the visitor, else on the city's.
+  const mapFocus = useMemo(() => (nearby ? nearby.slice(0, 12).map((n) => n.p) : inCity.length ? inCity : projects), [nearby, inCity, projects]);
   const stats = useMemo(
     () => ({
-      localities: localityGroups(projects).length,
-      developers: developerGroups(projects).length,
-      rera: projects.filter((p) => p.reraNumber.trim()).length,
+      localities: localityGroups(inCity).length,
+      developers: developerGroups(inCity).length,
+      rera: inCity.filter((p) => p.reraNumber.trim()).length,
     }),
-    [projects],
+    [inCity],
+  );
+  const cityOptions = useMemo(
+    () => [...cities.map((c) => ({ value: c.slug, label: `${c.label} (${c.count})` })), { value: 'all', label: `All cities (${projects.length})` }],
+    [cities, projects.length],
   );
 
   // Guests get a few free project pages, then the sign-up popup.
@@ -122,6 +164,19 @@ function Home() {
   // Two cards show at once, so the last page starts at the second-to-last card.
   const pages = Math.max(1, featured.length - 1);
 
+  // Hero: the photo spans the width at the design's proportions and starts where
+  // the design's status bar would. If the text runs longer than in the design
+  // (small phone, large font), the photo moves down so no callout sits on it:
+  // the headline must end above the centre (highest) callout, the short line
+  // under it (kept to the left half) above the left one.
+  const scale = width / HERO_W;
+  const calloutTop = (i: number) => HERO_PINS[i]!.y * scale - HERO_CALLOUT_H - 2;
+  const photoTop = Math.round(
+    Math.max(insets.top - PHOTO_STATUS * scale, headBottom ? headBottom + 8 - calloutTop(0) : -Infinity, textBottom ? textBottom + 8 - calloutTop(1) : -Infinity),
+  );
+  const searchTop = Math.round(photoTop + PHOTO_SEARCH_Y * scale - SEARCH_H / 2);
+  const heroH = Math.max(Math.round(photoTop + HERO_H * scale), searchTop + SEARCH_H + 8);
+
   return (
     <View style={styles.root}>
       {focused ? <StatusBar style="dark" /> : null}
@@ -143,76 +198,92 @@ function Home() {
         }
       >
         {/* ---- Hero ---------------------------------------------------------- */}
-        <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
-          {/* The design's sky behind the text; it runs down behind the skyline's top. */}
+        <View style={[styles.hero, { height: heroH }]}>
           <Image
-            source={SKY}
-            style={[styles.sky, { bottom: 34 + Math.round(heroStripHeight(sceneW) * 0.6) }]}
+            source={HERO_PHOTO}
+            style={[styles.photo, { top: photoTop, height: Math.round(HERO_H * scale) }]}
             contentFit="fill"
             pointerEvents="none"
             accessibilityIgnoresInvertColors
           />
-          <View style={styles.header}>
-            <Brand tagline="REAL ESTATE, WORLDWIDE" />
-            <View style={styles.headerBtns}>
-              {panelOf(user) ? (
-                // Opened from the panel's logo: the way back to the panel.
-                <Pressable
-                  onPress={() => {
-                    siteMode.set(false);
-                    if (router.canGoBack()) router.back();
-                    else router.replace('/panel');
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Back to your panel"
-                  style={({ pressed }) => [styles.panelBtn, pressed && styles.pressed]}
-                >
-                  <Ionicons name="grid" size={15} color="#fff" />
-                  <Text style={styles.panelBtnText}>Panel</Text>
-                </Pressable>
-              ) : null}
-              {/* Profile lives in the bottom bar only. */}
-              <HeaderButton icon="notifications-outline" label="Notifications" dot={isDeveloper(user)} onPress={bell} />
-            </View>
-          </View>
 
-          <View style={styles.banner}>
-            <OfflineBanner />
-          </View>
-
-          <View accessible accessibilityRole="header" accessibilityLabel="Find, compare and choose the right property, anywhere">
-            <Text style={styles.headline} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>
-              Find, Compare &amp;
-            </Text>
-            <Text style={styles.headline} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>
-              Choose the Right
-            </Text>
-            <View style={styles.headRow}>
-              <Text style={styles.headline} maxFontSizeMultiplier={1.15}>
-                Property{' '}
-              </Text>
-              <View>
-                <Text style={[styles.headline, styles.accent]} maxFontSizeMultiplier={1.15}>
-                  Anywhere
-                </Text>
-                <View style={styles.swoosh} />
+          <View style={[styles.heroText, { paddingTop: insets.top + 6 }]}>
+            <View style={styles.header}>
+              <Brand tagline="REAL ESTATE, WORLDWIDE" />
+              <View style={styles.headerBtns}>
+                {panelOf(user) ? (
+                  // Opened from the panel's logo: the way back to the panel.
+                  <Pressable
+                    onPress={() => {
+                      siteMode.set(false);
+                      if (router.canGoBack()) router.back();
+                      else router.replace('/panel');
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Back to your panel"
+                    style={({ pressed }) => [styles.panelBtn, pressed && styles.pressed]}
+                  >
+                    <Ionicons name="grid" size={15} color="#fff" />
+                    <Text style={styles.panelBtnText}>Panel</Text>
+                  </Pressable>
+                ) : null}
+                {/* Profile lives in the bottom bar only. */}
+                <HeaderButton icon="notifications-outline" label="Notifications" dot={isDeveloper(user)} onPress={bell} />
+                <HeaderButton icon="heart-outline" label="Saved projects" onPress={() => router.push('/saved')} />
               </View>
             </View>
+
+            <View style={styles.banner}>
+              <OfflineBanner />
+            </View>
+
+            <CityPill label={city === 'all' ? 'All cities' : CITY_LABELS[city]} onPress={() => setCityOpen(true)} />
+
+            <View
+              style={styles.headBlock}
+              onLayout={(e) => setHeadBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={`Find, compare and choose the right property ${cityName ? `in ${cityName}` : 'anywhere'}`}
+            >
+              <Text style={styles.headline} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.1}>
+                Find, Compare &amp;
+              </Text>
+              <Text style={styles.headline} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.1}>
+                Choose the Right
+              </Text>
+              <View style={styles.headRow}>
+                <Text style={styles.headline} maxFontSizeMultiplier={1.1}>
+                  {cityName ? 'Property in ' : 'Property '}
+                </Text>
+                <View style={styles.accentWrap}>
+                  <Text style={[styles.headline, styles.accent]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.1}>
+                    {cityName || 'Anywhere'}
+                  </Text>
+                  <View style={styles.swoosh} />
+                </View>
+              </View>
+            </View>
+
+            <Text
+              // Kept left of the centre callout, which can sit beside it.
+              style={[styles.sub, { maxWidth: Math.min(340, Math.round(HERO_PINS[0]!.x * scale - heroCalloutWidth(scale) / 2) - GUTTER - 8) }]}
+              maxFontSizeMultiplier={1.15}
+              onLayout={(e) => setTextBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+            >
+              Explore {num(inCity.length)} Projects  •  {num(stats.developers)} Developers across {num(stats.localities)} Locations
+            </Text>
           </View>
 
-          <View style={styles.steps}>
-            {['Projects', 'Prices', 'Locations', 'Insights'].map((label) => (
-              <Step key={label} icon={<Ionicons name="checkmark-circle-outline" size={18} color={GREEN} />} label={label} />
-            ))}
-          </View>
+          {/* Three of the city's projects named over the photo's pins. */}
+          <HeroCallouts pins={featured.map((f) => f.p)} scale={scale} top={photoTop} width={width} onOpen={open} />
 
-          {/* Skyline under the text (never behind it) with featured projects pinned on
-              it; the search bar overlaps its foot. */}
-          <View style={styles.sceneBleed}>
-            <HeroScene pins={featured.map((f) => f.p)} width={sceneW} onOpen={open} />
-          </View>
-
-          <Pressable onPress={search} accessibilityRole="search" accessibilityLabel="Search projects, localities or developers" style={({ pressed }) => [styles.search, pressed && styles.pressed]}>
+          <Pressable
+            onPress={search}
+            accessibilityRole="search"
+            accessibilityLabel="Search projects, localities or developers"
+            style={({ pressed }) => [styles.search, { top: searchTop }, pressed && styles.pressed]}
+          >
             <Ionicons name="search" size={24} color={GREEN_DEEP} />
             <Text style={styles.searchText} numberOfLines={1}>
               Search projects, localities, developers...
@@ -227,20 +298,23 @@ function Home() {
               style={({ pressed }) => [styles.filter, pressed && styles.pressed]}
             >
               <Ionicons name="options-outline" size={22} color="#fff" />
-              <View style={styles.filterDot} />
             </Pressable>
           </Pressable>
         </View>
 
-        <View style={styles.content}>
-          {/* ---- Buy / Invest / Compare / Favorite ---------------------------- */}
-          <View style={styles.intents}>
-            <IntentTab icon="home-outline" label="Buy" active onPress={() => router.push('/projects')} />
-            <IntentTab icon="chart-line-variant" label="Invest" onPress={() => status('upcoming')} />
-            <IntentTab icon="scale-balance" label="Compare" onPress={() => router.push('/compare')} />
-            <IntentTab icon="heart-outline" label="Favorite" onPress={() => router.push('/saved')} />
-          </View>
+        {/* ---- Buy / Invest / Compare / Shortlist ---------------------------- */}
+        <View style={styles.intents}>
+          <IntentTab icon="home-outline" label="Buy" onPress={() => router.push('/projects')} />
+          <View style={styles.intentLine} />
+          <IntentTab icon="chart-line-variant" label="Invest" onPress={() => status('upcoming')} />
+          <View style={styles.intentLine} />
+          <IntentTab icon="scale-balance" label="Compare" onPress={() => router.push('/compare')} />
+          <View style={styles.intentLine} />
+          <IntentTab icon="heart-outline" label="Shortlist" onPress={() => router.push('/saved')} />
+        </View>
+        <Image source={WAVE} style={[styles.wave, { height: Math.round(width * (108 / 1024)) }]} contentFit="fill" pointerEvents="none" accessibilityIgnoresInvertColors />
 
+        <View style={styles.content}>
           {/* ---- Live map ---------------------------------------------------- */}
           <LiveMapHead onOpen={() => router.push('/map')} />
           <MapPreview
@@ -256,7 +330,7 @@ function Home() {
 
           {/* ---- Live numbers ------------------------------------------------ */}
           <View style={styles.stats}>
-            <Stat icon="office-building-outline" value={num(projects.length)} label="Projects" />
+            <Stat icon="office-building-outline" value={num(inCity.length)} label="Projects" />
             <View style={styles.statLine} />
             <Stat icon="map-marker-outline" value={num(stats.localities)} label="Localities" />
             <View style={styles.statLine} />
@@ -268,8 +342,12 @@ function Home() {
           {/* ---- Featured ---------------------------------------------------- */}
           {featured.length ? (
             <>
-              <SectionHead title={nearby ? 'Featured Projects Near You' : 'Featured Projects'} action="View All" onAction={() => router.push('/projects')} />
-              {loc.state === 'locating' && !nearby ? (
+              <SectionHead
+                title={nearby ? 'Featured Projects Near You' : cityName ? `Featured Projects in ${cityName}` : 'Featured Projects'}
+                action="View All"
+                onAction={() => router.push('/projects')}
+              />
+              {city !== 'all' && userCity !== null && city !== userCity ? null : loc.state === 'locating' && !nearby ? (
                 <Text style={styles.locNote}>Finding projects near you…</Text>
               ) : !nearby ? (
                 <Pressable onPress={loc.retry} hitSlop={6} accessibilityRole="button" style={({ pressed }) => [styles.locBtn, pressed && styles.pressed]}>
@@ -307,6 +385,14 @@ function Home() {
           </View>
         </View>
       </ScrollView>
+      <OptionSheet
+        visible={cityOpen}
+        title="Choose a city"
+        options={cityOptions}
+        selected={city}
+        onSelect={(v) => setPicked(v === 'all' ? 'all' : isCityKey(v) ? v : 'pune')}
+        onClose={() => setCityOpen(false)}
+      />
     </View>
   );
 }
@@ -317,46 +403,51 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
 
   hero: {
-    paddingHorizontal: GUTTER,
-    paddingBottom: 6,
+    overflow: 'hidden',
+    // Shows only if the photo had to move down: the colours of its top edge.
+    backgroundImage: 'linear-gradient(90deg, #fdfcff 0%, #f0fbfe 25%, #93c9f6 50%, #6eb8f5 75%, #56aff5 100%)',
   },
-  sky: { position: 'absolute', top: 0, left: 0, right: 0 },
+  photo: { position: 'absolute', left: 0, right: 0 },
+  heroText: { paddingHorizontal: GUTTER },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   headerBtns: { flexShrink: 0, flexDirection: 'row', gap: 10 },
   panelBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 23, backgroundColor: GREEN_DEEP },
   panelBtnText: { fontFamily: fonts.semibold, fontSize: 13, color: '#fff' },
-  banner: { marginTop: 10, borderRadius: 12, overflow: 'hidden' },
-  headline: { fontFamily: fonts.extrabold, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, color: '#123d22' },
+  banner: { borderRadius: 12, overflow: 'hidden' },
+  headBlock: { marginTop: 10 },
+  headline: { fontFamily: fonts.extrabold, fontSize: 29, lineHeight: 32, letterSpacing: -0.8, color: '#0d2620' },
   headRow: { flexDirection: 'row', alignItems: 'flex-start' },
-  accent: { color: GOLD },
-  swoosh: { height: 4, marginTop: -3, marginRight: -12, borderRadius: 2, backgroundColor: GOLD, transform: [{ rotate: '-3deg' }] },
-  sceneBleed: { marginHorizontal: -GUTTER, marginTop: 6, marginBottom: -34 },
-  steps: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },
+  accentWrap: { flexShrink: 1 },
+  accent: { color: '#eda60c' },
+  swoosh: { height: 4, marginTop: -2, marginRight: -6, borderRadius: 2, backgroundColor: '#eda60c', transform: [{ rotate: '-2deg' }] },
+  sub: { marginTop: 8, fontFamily: fonts.medium, fontSize: 13.5, lineHeight: 18, color: '#3e4b5a' },
   search: {
-    marginTop: 16,
+    position: 'absolute',
+    left: GUTTER - 4,
+    right: GUTTER - 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    height: 62,
+    height: SEARCH_H,
     paddingLeft: 18,
     paddingRight: 6,
-    borderRadius: 31,
+    borderRadius: SEARCH_H / 2,
     backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#dcebe1',
     shadowColor: '#1d4a30',
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.14,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 5 },
-    elevation: 4,
+    elevation: 6,
   },
   searchText: { flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 14.5, color: colors.muted },
   searchLine: { width: 1, height: 26, backgroundColor: '#dcebe1' },
-  filterDot: { position: 'absolute', top: 8, right: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: '#f2b81c', borderWidth: 1.5, borderColor: GREEN_DEEP },
-  filter: { width: 64, height: 48, borderRadius: 24, backgroundColor: GREEN_DEEP, backgroundImage: `linear-gradient(160deg, #2a8a46 0%, ${GREEN_DEEP} 100%)`, alignItems: 'center', justifyContent: 'center' },
+  filter: { width: 62, height: 46, borderRadius: 23, backgroundColor: GREEN_DEEP, backgroundImage: `linear-gradient(160deg, #1f7a55 0%, #0f5c47 100%)`, alignItems: 'center', justifyContent: 'center' },
+
+  intents: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: GUTTER - 6, paddingTop: 10, paddingBottom: 4 },
+  intentLine: { width: 1, height: 52, backgroundColor: '#e4e1d8' },
+  wave: { width: '100%', marginTop: 4 },
 
   content: { paddingHorizontal: GUTTER },
-  intents: { flexDirection: 'row', gap: 10, marginTop: 16 },
 
   stats: {
     marginTop: 16,

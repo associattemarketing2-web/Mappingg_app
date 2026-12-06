@@ -1,6 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LikeButton } from '@/components/LikeButton';
 import { Text } from '@/components/ui/Text';
@@ -76,17 +76,14 @@ export function SectionHead({ title, action, onAction }: { title: string; action
   );
 }
 
-/** One of the Buy / Rent / Invest / Compare tabs under the search bar. */
-export function IntentTab({ icon, label, active, onPress }: { icon: McIconName; label: string; active?: boolean; onPress(): void }) {
+/** One of the Buy / Invest / Compare / Shortlist shortcuts under the search bar: a round icon over its label. */
+export function IntentTab({ icon, label, onPress }: { icon: McIconName; label: string; onPress(): void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: !!active }}
-      style={({ pressed }) => [styles.intent, active && styles.intentOn, pressed && styles.pressed]}
-    >
-      <MaterialCommunityIcons name={icon} size={30} color={active ? '#fff' : GREEN_DEEP} />
-      <Text style={[styles.intentText, active && styles.intentTextOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.intent, pressed && styles.pressed]}>
+      <View style={styles.intentCircle}>
+        <MaterialCommunityIcons name={icon} size={28} color={HERO_INK_GREEN} />
+      </View>
+      <Text style={styles.intentText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
       </Text>
     </Pressable>
@@ -115,72 +112,75 @@ export function LiveMapHead({ onOpen }: { onOpen(): void }) {
   );
 }
 
-// The hero's skyline (assets/images/hero/skyline.webp, 941 × 266, cut from the
-// design) has four towers marked with glowing dots. Each slot is one of them:
-// the dot's centre in image pixels and the width of the design's callout there.
-// The first slot (the tallest tower) gets the gold callout.
-const SKYLINE = require('@assets/images/hero/skyline.webp');
-const SKYLINE_W = 941;
-const SKYLINE_H = 266;
-const CALLOUT_SLOTS = [
-  { x: 628, y: 27, w: 207 }, // tallest tower, centre
-  { x: 424, y: 104, w: 175 },
-  { x: 826, y: 94, w: 153 },
-  { x: 198, y: 142, w: 182 },
+// The hero photo (assets/images/hero/hero-photo.webp, 1024 × 1300, cut from the
+// design) keeps the design's three green pins on the tower tops. Positions are
+// in photo pixels; the first slot is the tallest tower, centre.
+export const HERO_PHOTO = require('@assets/images/hero/hero-photo.webp');
+export const HERO_W = 1024;
+export const HERO_H = 1300;
+/** Where each pin's head starts (a callout sits just above it). */
+export const HERO_PINS = [
+  { x: 590, y: 713 },
+  { x: 323, y: 797 },
+  { x: 842, y: 786 },
 ];
-/** Room above the skyline for the callouts that stand over its top. */
-const SCENE_TOP = 44;
-
-export const heroStripHeight = (width: number) => Math.round(width * (SKYLINE_H / SKYLINE_W));
+const CALLOUT_H = 42;
+export const HERO_CALLOUT_H = CALLOUT_H;
+const HERO_INK_GREEN = '#0f5c47';
 
 const priceText = (pin: Pin) => {
   const price = shown(pin, 'price', pin.price);
   return price ? (/^\d/.test(price) ? `₹${price}` : price) : '';
 };
 
-/** The hero's skyline with up to four real projects pinned on its towers (name + price). */
-export function HeroScene({ pins, width, onOpen }: { pins: Pin[]; width: number; onOpen(pin: Pin): void }) {
-  const scale = width / SKYLINE_W;
-  const stripH = heroStripHeight(width);
-  const sceneH = SCENE_TOP + stripH;
-  const stem = Math.max(8, Math.round(20 * scale));
-  const picked = pins.filter((p) => priceText(p)).slice(0, CALLOUT_SLOTS.length);
+export const heroCalloutWidth = (scale: number) => Math.round(Math.min(120, Math.max(92, 200 * scale)));
+
+/** Up to three real projects named over the photo's pins (name + price). `top` is
+ *  where the photo starts on screen, `scale` its size against the design. */
+export function HeroCallouts({ pins, scale, top, width, onOpen }: { pins: Pin[]; scale: number; top: number; width: number; onOpen(pin: Pin): void }) {
+  const picked = pins.filter((p) => priceText(p)).slice(0, HERO_PINS.length);
+  const w = heroCalloutWidth(scale);
   return (
-    <View style={[styles.scene, { width, height: sceneH }]}>
-      <Image source={SKYLINE} style={[styles.sceneSkyline, { width, height: stripH }]} contentFit="fill" pointerEvents="none" accessibilityIgnoresInvertColors />
+    <>
       {picked.map((pin, i) => {
-        const slot = CALLOUT_SLOTS[i]!;
-        const gold = i === 0;
-        const w = Math.max(80, Math.round(slot.w * scale * 1.1));
-        // Anchored at the top of the tower's dot; the stem and pointer reach down to it.
-        const left = Math.min(Math.max(2, Math.round(slot.x * scale - w / 2)), width - w - 2);
-        const bottom = Math.round(sceneH - (SCENE_TOP + (slot.y - 12) * scale));
+        const slot = HERO_PINS[i]!;
+        const left = Math.min(Math.max(4, Math.round(slot.x * scale - w / 2)), width - w - 4);
         return (
-          <View key={pin.id} style={[styles.calloutWrap, { left, bottom, width: w }]} pointerEvents="box-none">
-            <Pressable
-              onPress={() => onOpen(pin)}
-              accessibilityRole="button"
-              accessibilityLabel={`${pin.title}, ${priceText(pin)}`}
-              style={({ pressed }) => [styles.callout, gold && styles.calloutGold, pressed && styles.pressed]}
-            >
-              <View style={[styles.calloutIcon, gold && styles.calloutIconGold]}>
-                <MaterialCommunityIcons name="office-building" size={13} color="#fff" />
-              </View>
-              <View style={styles.calloutText}>
-                <Text style={[styles.calloutName, gold && styles.calloutOnGold]} numberOfLines={1}>
-                  {pin.title}
-                </Text>
-                <Text style={[styles.calloutPrice, gold && styles.calloutOnGold]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {priceText(pin)}
-                </Text>
-              </View>
-            </Pressable>
-            <View style={[styles.pointer, gold && styles.pointerGold]} pointerEvents="none" />
-            <View style={[styles.stem, { height: stem }, gold && styles.stemGold]} pointerEvents="none" />
-          </View>
+          <Pressable
+            key={pin.id}
+            onPress={() => onOpen(pin)}
+            accessibilityRole="button"
+            accessibilityLabel={`${pin.title}, ${priceText(pin)}`}
+            style={({ pressed }) => [styles.callout, { left, top: Math.round(top + slot.y * scale - CALLOUT_H - 2), width: w }, pressed && styles.pressed]}
+          >
+            <View style={styles.calloutIcon}>
+              <MaterialCommunityIcons name="office-building-outline" size={15} color={colors.ink} />
+            </View>
+            <View style={styles.calloutText}>
+              <Text style={styles.calloutName} numberOfLines={1}>
+                {pin.title}
+              </Text>
+              <Text style={styles.calloutPrice} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {priceText(pin)}
+              </Text>
+            </View>
+          </Pressable>
         );
       })}
-    </View>
+    </>
+  );
+}
+
+/** "📍 Pune ⌄" — opens the city picker. */
+export function CityPill({ label, onPress }: { label: string; onPress(): void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`City: ${label}. Change city`} style={({ pressed }) => [styles.cityPill, pressed && styles.pressed]}>
+      <Ionicons name="location-outline" size={20} color={HERO_INK_GREEN} />
+      <Text style={styles.cityText} numberOfLines={1}>
+        {label}
+      </Text>
+      <Ionicons name="chevron-down" size={17} color={colors.ink} />
+    </Pressable>
   );
 }
 
@@ -312,18 +312,6 @@ export function NeedTile({ icon, label, tone = 'mint', onPress }: { icon: McIcon
   );
 }
 
-/** One of "Search · Compare · Shortlist · Decide" under the headline. */
-export function Step({ icon, label }: { icon: ReactNode; label: string }) {
-  return (
-    <View style={styles.step}>
-      {icon}
-      <Text style={styles.stepText} numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 const cardShadow = {
   shadowColor: '#1d4a30',
   shadowOpacity: 0.08,
@@ -358,22 +346,22 @@ const styles = StyleSheet.create({
   sectionAction: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 },
   sectionActionText: { fontFamily: fonts.bold, fontSize: 15, color: GOLD_DEEP },
 
-  intent: {
-    flex: 1,
-    minWidth: 0,
+  intent: { flex: 1, minWidth: 0, alignItems: 'center', gap: 8, paddingVertical: 4 },
+  intentCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    height: 82,
-    paddingHorizontal: 4,
-    borderRadius: 18,
-    backgroundColor: TINT,
-    borderWidth: 1,
-    borderColor: '#d9ecdf',
+    backgroundColor: '#fdfaf3',
+    backgroundImage: 'radial-gradient(circle at 50% 35%, #ffffff 0%, #f6efe1 100%)',
+    shadowColor: '#7a6a45',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  intentOn: { backgroundColor: GREEN_DEEP, borderColor: GREEN_DEEP, backgroundImage: `linear-gradient(160deg, #2a8a46 0%, ${GREEN_DEEP} 100%)`, ...cardShadow },
-  intentText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: '#123d22' },
-  intentTextOn: { color: '#fff' },
+  intentText: { fontFamily: fonts.medium, fontSize: 14.5, lineHeight: 19, color: colors.ink },
 
   liveHead: { marginTop: 18, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   liveText: { flex: 1, minWidth: 0 },
@@ -393,32 +381,36 @@ const styles = StyleSheet.create({
   },
   liveBtnText: { fontFamily: fonts.bold, fontSize: 14, color: '#fff' },
 
-  scene: { alignSelf: 'center' },
-  sceneSkyline: { position: 'absolute', left: 0, bottom: 0 },
-  calloutWrap: { position: 'absolute', alignItems: 'center' },
   callout: {
-    alignSelf: 'stretch',
+    position: 'absolute',
+    height: CALLOUT_H,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingLeft: 4,
-    paddingRight: 7,
-    paddingVertical: 4,
-    borderRadius: 14,
+    gap: 6,
+    paddingLeft: 5,
+    paddingRight: 8,
+    borderRadius: 12,
     backgroundColor: 'rgba(255,255,255,0.97)',
     ...cardShadow,
   },
-  calloutGold: { backgroundColor: GOLD_DEEP, backgroundImage: 'linear-gradient(160deg, #e3ad25 0%, #a87400 100%)' },
-  calloutIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: GREEN_DEEP },
-  calloutIconGold: { backgroundColor: 'rgba(255,255,255,0.25)' },
+  calloutIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fdf0d8' },
   calloutText: { flex: 1, minWidth: 0 },
-  calloutName: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: colors.ink },
-  calloutPrice: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 13, color: colors.ink },
-  calloutOnGold: { color: '#fff' },
-  pointer: { width: 0, height: 0, marginTop: -1, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: 'rgba(255,255,255,0.97)' },
-  pointerGold: { borderTopColor: '#b98309' },
-  stem: { width: 2, backgroundColor: 'rgba(255,255,255,0.95)' },
-  stemGold: { backgroundColor: GOLD },
+  calloutName: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 13, color: colors.ink },
+  calloutPrice: { fontFamily: fonts.extrabold, fontSize: 12.5, lineHeight: 16, color: '#17703f' },
+  cityPill: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 38,
+    paddingHorizontal: 12,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.82)',
+    borderWidth: 1.5,
+    borderColor: '#cfe9df',
+  },
+  cityText: { maxWidth: 160, fontFamily: fonts.semibold, fontSize: 15.5, color: colors.ink },
 
   stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 2 },
   statText: { flexShrink: 1, minWidth: 0 },
@@ -461,7 +453,4 @@ const styles = StyleSheet.create({
   },
   needCream: { backgroundColor: GOLD_TINT },
   needText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: colors.ink, textAlign: 'center' },
-
-  step: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  stepText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
 });
