@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { SuggestionList } from '@/components/search/SuggestionList';
 import { Text, TextInput } from '@/components/ui/Text';
 import { openUrl } from '@/lib/openLink';
 import { callUrl, whatsappGeneralUrl } from '@/constants/contact';
@@ -56,23 +57,7 @@ export function SearchBar({
           </Pressable>
         ) : null}
       </View>
-      {suggestions.length ? (
-        <View style={styles.suggestions}>
-          <FlatList
-            data={suggestions}
-            keyboardShouldPersistTaps="handled"
-            keyExtractor={(s, i) => `${s.type}-${s.label}-${i}`}
-            renderItem={({ item }) => (
-              <Pressable onPress={() => onPick(item)} style={({ pressed }) => [styles.sugg, pressed && { backgroundColor: colors.land }]} accessibilityRole="button" accessibilityLabel={`${item.label}, ${item.type}`}>
-                <Text style={styles.suggText} numberOfLines={1}>
-                  {item.label}
-                </Text>
-                <Text style={styles.suggType}>{item.type}</Text>
-              </Pressable>
-            )}
-          />
-        </View>
-      ) : null}
+      <SuggestionList suggestions={suggestions} onPick={onPick} />
     </View>
   );
 }
@@ -208,19 +193,6 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.mapInk, paddingVertical: 10 },
   clear: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
-  suggestions: { marginTop: 6, maxHeight: 300, backgroundColor: '#fff', borderRadius: radius.md, overflow: 'hidden', ...shadow.card },
-  sugg: {
-    minHeight: 46,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-  },
-  suggText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.mapInk },
-  suggType: { fontFamily: fonts.semibold, fontSize: 11, color: colors.goldDeep, textTransform: 'uppercase' },
   status: {
     flexDirection: 'row',
     alignItems: 'center',

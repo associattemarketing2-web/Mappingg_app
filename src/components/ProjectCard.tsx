@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -7,15 +6,19 @@ import { listStatusLabel } from '@/constants/status';
 import { colors, fonts, radius, shadow } from '@/constants/theme';
 import { isFieldOn, shown } from '@/lib/fieldVisibility';
 import { configLabel } from '@/lib/unitKinds';
+import { useLike } from '@/hooks/useLike';
 import { useGuestGate } from '@/providers/GuestGateProvider';
 import { withWidth } from '@/services/publicData';
 import type { Pin } from '@/types/models';
+import { LikeButton } from './LikeButton';
 import { Chip, Logo, StatusBadge } from './ProjectBits';
 
-/** A project in a list (website: components/seo/ProjectCard.tsx). */
+/** A project in a list (website: components/seo/ProjectCard.tsx). `right`
+ *  replaces the ♡ save button. */
 export const ProjectCard = memo(function ProjectCard({ pin, right }: { pin: Pin; right?: React.ReactNode }) {
   const router = useRouter();
   const gate = useGuestGate();
+  const like = useLike()(pin.id);
   const meta = [shown(pin, 'developer', pin.developer), shown(pin, 'location', pin.locality)].filter(Boolean).join(' · ') || 'Real estate project';
   const usp = shown(pin, 'key_usp', pin.keyUsp);
   return (
@@ -53,7 +56,7 @@ export const ProjectCard = memo(function ProjectCard({ pin, right }: { pin: Pin;
           </Text>
         ) : null}
       </View>
-      {right ?? <Ionicons name="chevron-forward" size={18} color={colors.muted} style={styles.chevron} />}
+      {right ?? <LikeButton on={like.on} onPress={like.toggle} style={styles.like} />}
     </Pressable>
   );
 });
@@ -77,5 +80,5 @@ const styles = StyleSheet.create({
   usp: { marginTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   price: { marginTop: 8, fontFamily: fonts.semibold, fontSize: 14, color: colors.forest },
-  chevron: { alignSelf: 'center' },
+  like: { alignSelf: 'flex-start' },
 });

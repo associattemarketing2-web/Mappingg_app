@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import { isAgent, isBuyer, useAuth } from '@/providers/AuthProvider';
 import { usePlanGate } from '@/providers/PlanGateProvider';
 import { getCompare, getFavorites, putCompare, putFavorites } from '@/services/account';
@@ -7,8 +7,9 @@ import { errorMessage } from '@/services/api/errors';
 
 // A buyer's compare list (max 3) and an agent's favourites (max 200), saved on
 // the account so they follow the person across devices — same as the website.
-// One save in flight at a time; changes made meanwhile are sent right after,
-// so quick taps can't race and an older reply can't undo a newer change.
+// One save in flight at a time per list (shared by every screen and card that
+// uses it); changes made meanwhile are sent right after, so quick taps can't
+// race and an older reply can't undo a newer change.
 
 type Kind = 'compare' | 'favorites';
 interface List {
@@ -21,40 +22,44 @@ const API: Record<Kind, { get: () => Promise<List>; put: (p: string[]) => Promis
   favorites: { get: getFavorites, put: putFavorites },
 };
 
+const inflight: Record<Kind, { saving: Promise<void> | null; dirty: boolean }> = {
+  compare: { saving: null, dirty: false },
+  favorites: { saving: null, dirty: false },
+};
+
 function useSavedList(kind: Kind, enabled: boolean, onError: (msg: string) => void) {
   const qc = useQueryClient();
   const key = ['me', kind];
   const query = useQuery({ queryKey: key, queryFn: API[kind].get, enabled });
   const planGate = usePlanGate();
-  const saving = useRef<Promise<void> | null>(null);
-  const dirty = useRef(false);
 
   const save = useCallback((): Promise<void> => {
-    if (saving.current) {
-      dirty.current = true;
-      return saving.current;
+    const lock = inflight[kind];
+    if (lock.saving) {
+      lock.dirty = true;
+      return lock.saving;
     }
     // Keep sending until no new change arrived while a save was in flight.
     const run = async () => {
       do {
-        dirty.current = false;
+        lock.dirty = false;
         const current = qc.getQueryData<List>(['me', kind]);
         if (!current) return;
         try {
           const res = await API[kind].put(current.pins);
-          if (!dirty.current) qc.setQueryData(['me', kind], res);
+          if (!lock.dirty) qc.setQueryData(['me', kind], res);
         } catch (e) {
           // Not in the account's plan (Buyer plan: compare / favourites) → the plan popup.
           if (!planGate.handle(e, kind === 'compare' ? 'Compare projects' : 'Favourites')) onError(errorMessage(e));
-          dirty.current = false;
+          lock.dirty = false;
           void qc.invalidateQueries({ queryKey: ['me', kind] });
         }
-      } while (dirty.current);
+      } while (lock.dirty);
     };
-    saving.current = run().finally(() => {
-      saving.current = null;
+    lock.saving = run().finally(() => {
+      lock.saving = null;
     });
-    return saving.current;
+    return lock.saving;
   }, [kind, onError, planGate, qc]);
 
   const setPins = useCallback(

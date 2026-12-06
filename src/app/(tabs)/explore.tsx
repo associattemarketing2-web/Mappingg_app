@@ -9,6 +9,7 @@ import { ErrorState, LoadingState } from '@/components/ui/States';
 import { colors, fonts, radius, TOUCH } from '@/constants/theme';
 import { cityOf, cityGroups, developerGroups, localityGroups, statusGroups, typeGroups, type Group } from '@/lib/entities';
 import { CITY_LABELS, type CityKey } from '@/lib/city';
+import { fuzzyMatch } from '@/lib/fuzzy';
 import { useDeveloperLogos, useProjects } from '@/hooks/usePublicData';
 
 type Tab = 'localities' | 'developers' | 'more';
@@ -46,7 +47,11 @@ export default function ExploreScreen() {
 
   const open = (g: Group) => router.push({ pathname: '/browse/[kind]/[slug]', params: { kind: g.kind, slug: g.slug } });
   const f = filter.trim().toLowerCase();
-  const match = (g: Group) => !f || g.label.toLowerCase().includes(f);
+  // As typed first; if nothing fits, close spellings ("hinjevadi" → Hinjawadi).
+  const exact = (g: Group) => g.label.toLowerCase().includes(f);
+  const list = tab === 'developers' ? groups.developers : groups.localities;
+  const loose = !!f && !list.some(exact);
+  const match = (g: Group) => !f || (loose ? fuzzyMatch(f, g.label) : exact(g));
 
   // Localities split by city, like the website's /locations page.
   const byCity = new Map<CityKey, Group[]>();

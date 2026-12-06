@@ -13,8 +13,9 @@ import { isAgent, isBuyer, useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import type { Pin } from '@/types/models';
 
-/** Favourite projects of an agent / channel partner or a buyer (website: map favourites popup + /dashboard/<agent|buyer>/favorites). */
-export default function FavoritesScreen() {
+/** Saved (liked) projects of an agent / channel partner or a buyer (website: map
+ *  favourites popup + /dashboard/<agent|buyer>/favorites). The "Saved" tab and /favorites. */
+export function SavedList() {
   const router = useRouter();
   const toast = useToast();
   const { user, status } = useAuth();
@@ -22,9 +23,10 @@ export default function FavoritesScreen() {
   const favs = useFavorites(toast);
   const { enquireAbout } = useProjectActions();
 
-  if (status !== 'signedIn' || !(isAgent(user) || isBuyer(user))) {
-    return <EmptyState icon="heart-outline" title="Favourites are for channel-partner and buyer accounts" action={{ title: 'Sign in', onPress: () => router.push('/auth/sign-in') }} />;
+  if (status !== 'signedIn') {
+    return <EmptyState icon="heart-outline" title="Save projects you like" text="Sign in and tap the ♡ on any project to keep it here." action={{ title: 'Sign in', onPress: () => router.push('/auth/sign-in') }} />;
   }
+  if (!(isAgent(user) || isBuyer(user))) return <EmptyState icon="heart-outline" title="Saved projects are for buyer and channel-partner accounts" />;
   if (favs.isPending || pinsQ.isPending) return <LoadingState />;
   if (favs.isError) return <ErrorState error={favs.error} onRetry={() => void favs.refetch()} />;
 
@@ -36,13 +38,13 @@ export default function FavoritesScreen() {
       contentContainerStyle={styles.list}
       onRefresh={() => void favs.refetch()}
       refreshing={favs.isRefetching}
-      ListEmptyComponent={<EmptyState icon="heart-outline" title="No favourite projects yet" text="Open a project and tap the ♡ to save it here." />}
+      ListEmptyComponent={<EmptyState icon="heart-outline" title="No saved projects yet" text="Tap the ♡ on any project to save it here." />}
       renderItem={({ item }) => (
         <View>
           <ProjectCard
             pin={item}
             right={
-              <Pressable onPress={() => favs.toggle(item.id)} accessibilityRole="button" accessibilityLabel={`Remove ${item.title} from favourites`} style={styles.heart}>
+              <Pressable onPress={() => favs.toggle(item.id)} accessibilityRole="button" accessibilityLabel={`Remove ${item.title} from saved`} style={styles.heart}>
                 <Ionicons name="heart" size={22} color={colors.danger} />
               </Pressable>
             }

@@ -1,17 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/ui/Text';
 import { ProjectCard } from '@/components/ProjectCard';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { SuggestionList } from '@/components/search/SuggestionList';
 import { OptionSheet } from '@/components/ui/OptionSheet';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { STATUS_ROUTES } from '@/constants/status';
 import { colors, fonts, radius, TOUCH } from '@/constants/theme';
 import { cityOf, typeGroups } from '@/lib/entities';
 import { CITY_LABELS, type CityKey } from '@/lib/city';
-import { matchesText } from '@/lib/search';
+import { buildSuggestions, matchesText, matchesTextLoosely, matchSuggestions, type Suggestion } from '@/lib/search';
+import { useGuestGate } from '@/providers/GuestGateProvider';
 import { useProjects } from '@/hooks/usePublicData';
 import { slugify } from '@/lib/slug';
 import type { Pin } from '@/types/models';
@@ -25,6 +27,8 @@ const SORTS: { value: Sort; label: string }[] = [
 
 export default function ProjectsScreen() {
   const params = useLocalSearchParams<{ q?: string }>();
+  const router = useRouter();
+  const gate = useGuestGate();
   const { projects, isPending, isError, error, refetch, isRefetching } = useProjects();
   const [query, setQuery] = useState(params.q || '');
   const [status, setStatus] = useState<string>('all');
@@ -32,6 +36,9 @@ export default function ProjectsScreen() {
   const [type, setType] = useState<string>('all');
   const [sort, setSort] = useState<Sort>('number');
   const [sheet, setSheet] = useState<'city' | 'type' | 'sort' | null>(null);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const allSuggestions = useMemo(() => buildSuggestions(projects, []), [projects]);
+  const suggestions = suggestOpen ? matchSuggestions(allSuggestions, query, 6) : [];
 
   const cities = useMemo(() => {
     const keys = new Set<CityKey>(projects.map(cityOf));
@@ -39,20 +46,35 @@ export default function ProjectsScreen() {
   }, [projects]);
   const types = useMemo(() => [{ value: 'all', label: 'All property types' }, ...typeGroups(projects).map((g) => ({ value: g.slug, label: `${g.label} (${g.count})` }))], [projects]);
 
-  const list = useMemo(() => {
+  // Exactly as typed first; when nothing matches, close spellings ("karadi" → Kharadi).
+  const { list, loose } = useMemo(() => {
     const route = STATUS_ROUTES.find((r) => r.slug === status);
-    const out = projects.filter((p: Pin) => {
+    const filtered = projects.filter((p: Pin) => {
       if (route && !(route.match as readonly string[]).includes(p.status)) return false;
       if (status === 'sold' && p.status !== 'sold') return false;
       if (city !== 'all' && cityOf(p) !== city) return false;
       if (type !== 'all' && slugify(p.type) !== type) return false;
-      return matchesText(p, query);
+      return true;
     });
+    let out = filtered.filter((p) => matchesText(p, query));
+    const isLoose = !out.length && !!query.trim();
+    if (isLoose) out = filtered.filter((p) => matchesTextLoosely(p, query));
     if (sort === 'name') out.sort((a, b) => a.title.localeCompare(b.title));
     else if (sort === 'newest') out.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     else out.sort((a, b) => a.number - b.number);
-    return out;
+    return { list: out, loose: isLoose && out.length > 0 };
   }, [projects, status, city, type, sort, query]);
+
+  const pick = (s: Suggestion) => {
+    setSuggestOpen(false);
+    Keyboard.dismiss();
+    if (s.type === 'Project') {
+      // Guests get a few free project pages, then the sign-up popup.
+      if (gate.allow('project', s.pin.id)) router.push({ pathname: '/project/[slug]', params: { slug: s.pin.slug } });
+      return;
+    }
+    setQuery(s.label);
+  };
 
   if (isPending) return <LoadingState label="Loading projects…" />;
   if (isError && !projects.length) return <ErrorState error={error} onRetry={() => void refetch()} />;
@@ -79,7 +101,12 @@ export default function ProjectsScreen() {
               <Ionicons name="search" size={18} color={colors.muted} />
               <TextInput
                 value={query}
-                onChangeText={setQuery}
+                onChangeText={(v) => {
+                  setQuery(v);
+                  setSuggestOpen(true);
+                }}
+                onFocus={() => setSuggestOpen(true)}
+                onSubmitEditing={() => setSuggestOpen(false)}
                 placeholder="Search by project, area, developer or BHK"
                 placeholderTextColor="#8a938f"
                 style={styles.searchInput}
@@ -88,11 +115,20 @@ export default function ProjectsScreen() {
                 accessibilityLabel="Search projects"
               />
               {query ? (
-                <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.clear}>
+                <Pressable
+                  onPress={() => {
+                    setQuery('');
+                    setSuggestOpen(false);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear search"
+                  style={styles.clear}
+                >
                   <Ionicons name="close-circle" size={20} color={colors.muted} />
                 </Pressable>
               ) : null}
             </View>
+            <SuggestionList suggestions={suggestions} onPick={pick} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {statusChips.map((c) => (
                 <Pressable
@@ -111,6 +147,11 @@ export default function ProjectsScreen() {
               <FilterButton label={type === 'all' ? 'Property type' : types.find((t) => t.value === type)?.label.replace(/ \(\d+\)$/, '') || 'Type'} onPress={() => setSheet('type')} active={type !== 'all'} />
               <FilterButton label={SORTS.find((s) => s.value === sort)!.label} icon="swap-vertical" onPress={() => setSheet('sort')} />
             </View>
+            {loose ? (
+              <Text style={styles.loose} accessibilityLiveRegion="polite">
+                No exact match for “{query.trim()}” — showing the closest projects.
+              </Text>
+            ) : null}
             <View style={styles.countRow}>
               <Text style={styles.count} accessibilityLiveRegion="polite">
                 {list.length} of {projects.length} projects
@@ -119,6 +160,7 @@ export default function ProjectsScreen() {
                 <Pressable
                   onPress={() => {
                     setQuery('');
+                    setSuggestOpen(false);
                     setStatus('all');
                     setCity('all');
                     setType('all');
@@ -190,5 +232,6 @@ const styles = StyleSheet.create({
   filterText: { flex: 1, fontFamily: fonts.medium, fontSize: 12, color: colors.text },
   countRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 10 },
   count: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
+  loose: { marginTop: 10, fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.forest },
   reset: { fontFamily: fonts.semibold, fontSize: 13, color: colors.forest },
 });

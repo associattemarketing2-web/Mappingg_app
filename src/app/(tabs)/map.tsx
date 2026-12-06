@@ -22,8 +22,9 @@ import { boundsOf, haversineKm } from '@/lib/geo';
 import { buildSuggestions, matchSuggestions, MUNDHWA, searchMap, type Suggestion } from '@/lib/search';
 import { useMapData, usePins } from '@/hooks/usePublicData';
 import { useProjectActions } from '@/hooks/useProjectActions';
-import { useCompare, useFavorites } from '@/hooks/useSavedList';
-import { awaitingApproval, isAgent, isBuyer, panelOf, useAuth } from '@/providers/AuthProvider';
+import { useLike } from '@/hooks/useLike';
+import { useCompare } from '@/hooks/useSavedList';
+import { awaitingApproval, isBuyer, panelOf, useAuth } from '@/providers/AuthProvider';
 import { useGuestGate } from '@/providers/GuestGateProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { siteMode } from '@/lib/siteMode';
@@ -65,7 +66,7 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
   const mapQ = useMapData();
   const { enquireAbout, share, busyId } = useProjectActions();
   const compare = useCompare(toast);
-  const favorites = useFavorites(toast);
+  const like = useLike();
 
   const map = useRef<LiveMapHandle>(null);
   const [basemap, setBasemap] = useState<Basemap>('map');
@@ -290,7 +291,6 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
   };
 
   const buyer = isBuyer(user);
-  const agent = isAgent(user);
 
   // The map opens at once; the projects appear on it as soon as they arrive.
   if (pinsQ.isError && !pinsQ.data) return <ErrorState error={pinsQ.error} onRetry={() => void pinsQ.refetch()} />;
@@ -452,7 +452,7 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
           onShare={(p) => void share(p)}
           enquiring={busyId === selected.id}
           compare={buyer ? { on: compare.pins.includes(selected.id), toggle: () => compare.toggle(selected.id) } : undefined}
-          favorite={agent ? { on: favorites.pins.includes(selected.id), toggle: () => favorites.toggle(selected.id) } : undefined}
+          favorite={like(selected.id)}
         />
       ) : null}
 

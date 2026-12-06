@@ -2,7 +2,8 @@ import { normalizePin } from '@/services/publicData';
 import type { Pin } from '@/types/models';
 import { developerGroups, findGroup, localityGroups, relatedProjects, statusGroups } from '../entities';
 import { isFieldOn, reraNumbers, shown, teaserLine, uspPoints } from '../fieldVisibility';
-import { buildSuggestions, matchSuggestions, pinsInArea, searchMap } from '../search';
+import { editDistance, fuzzyMatch, squash } from '../fuzzy';
+import { buildSuggestions, matchesText, matchesTextLoosely, matchSuggestions, pinsInArea, searchMap } from '../search';
 
 // Rows shaped exactly like www.mappingg.com /api/db responses.
 const raw = {
@@ -97,7 +98,7 @@ describe('map search', () => {
   const areas = [{ id: 'kharadi', label: 'Kharadi, Pune', match: ['kharadi'], boundary: null, fallbackLat: 18.5515, fallbackLng: 73.943, fallbackZoom: 14.5 }];
   it('suggests our own data only', () => {
     const all = buildSuggestions(pins, areas);
-    expect(matchSuggestions(all, 'jham').map((s) => s.type)).toEqual(['Project']);
+    expect(matchSuggestions(all, 'jham').map((s) => s.type)).toEqual(['Project', 'Developer']);
     expect(matchSuggestions(all, '4 bhk').map((s) => s.label)).toEqual(['4 BHK']);
     expect(all.some((s) => s.label === 'Mundhwa')).toBe(true);
   });
@@ -120,6 +121,20 @@ describe('map search', () => {
     expect(o.kind === 'none' && o.place).toBe('Baner');
     expect(searchMap('zzzz', pins, areas)).toEqual({ kind: 'none', place: null, area: undefined });
   });
+  it('forgives spelling mistakes', () => {
+    const all = buildSuggestions(pins, areas);
+    expect(matchSuggestions(all, 'karadi')[0]?.label).toBe('Kharadi Heights');
+    expect(matchSuggestions(all, 'jamtani').map((s) => s.label)).toContain('Jhamtani Group');
+    expect(matchSuggestions(all, 'mundva').some((s) => s.label === 'Mundhwa')).toBe(true);
+    const typo = searchMap('kharadhi heigts', pins, areas);
+    expect(typo.kind === 'results' && typo.project?.id).toBe('2');
+    expect(ids(searchMap('jamtani ace abundence', pins, areas))).toEqual(['490b59f7']);
+    // A misspelt locality is still recognised as that place.
+    const place = searchMap('karadi', pins, areas);
+    expect(place.kind === 'results' && place.place).toBe('Kharadi, Pune');
+    expect(ids(place)).toContain('2');
+    expect(searchMap('qwxzvb', pins, areas).kind).toBe('none');
+  });
   it('finds pins near an area fallback centre, excluding the main Mundhwa boundary', () => {
     // The live map_settings boundary (www.mappingg.com, Oct 2026).
     const mundhwa: [number, number][] = [
@@ -129,5 +144,28 @@ describe('map search', () => {
     ];
     expect(pinsInArea(areas[0]!, pins, []).map((p) => p.id)).toEqual(['490b59f7', '2']);
     expect(pinsInArea(areas[0]!, pins, mundhwa).map((p) => p.id)).toEqual(['2']);
+  });
+});
+
+describe('fuzzy matching', () => {
+  it('folds look-alike spellings', () => {
+    expect(squash('Kharadi')).toBe(squash('Karadi'));
+    expect(squash('Wakad')).toBe(squash('Vakad'));
+    expect(squash('Baaner')).toBe(squash('Baner'));
+  });
+  it('allows a few typos, more in longer words', () => {
+    expect(editDistance('abundance', 'abundence')).toBe(1);
+    expect(editDistance('lodha', 'lodah')).toBe(1);
+    expect(fuzzyMatch('hinjevadi', 'Hinjawadi Phase 2')).toBe(true);
+    expect(fuzzyMatch('opulus', 'Lodha Opulus')).toBe(true);
+    expect(fuzzyMatch('bnr', 'Baner')).toBe(false);
+    expect(fuzzyMatch('kharadi', 'Mundhwa')).toBe(false);
+  });
+  it('filters the projects list loosely only when asked', () => {
+    const pin = normalizePin({ id: 'x', number: 9, title: 'Lodha Opulus', location: 'Kharadi, Pune', developer: 'Lodha', lat: 18.55, lng: 73.94 })!;
+    expect(matchesText(pin, 'lodah')).toBe(false);
+    expect(matchesTextLoosely(pin, 'lodah opulus')).toBe(true);
+    expect(matchesTextLoosely(pin, 'karadi')).toBe(true);
+    expect(matchesTextLoosely(pin, 'baner')).toBe(false);
   });
 });

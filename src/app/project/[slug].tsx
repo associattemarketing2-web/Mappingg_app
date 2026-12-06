@@ -32,8 +32,9 @@ import { youtubeId } from '@/lib/youtube';
 import { YouTubePlayer } from '@/components/YouTubePlayer';
 import { findPinBySlug, usePins, useQuickView } from '@/hooks/usePublicData';
 import { projectShareUrl, useProjectActions } from '@/hooks/useProjectActions';
-import { useCompare, useFavorites } from '@/hooks/useSavedList';
-import { isAgent, isBuyer, useAuth } from '@/providers/AuthProvider';
+import { useLike } from '@/hooks/useLike';
+import { useCompare } from '@/hooks/useSavedList';
+import { isBuyer, useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { hasCoords, withWidth } from '@/services/publicData';
 import type { Pin } from '@/types/models';
@@ -95,7 +96,7 @@ function ProjectBody({
   const { user, status } = useAuth();
   const { enquireAbout, share, busyId } = useProjectActions();
   const compare = useCompare(toast);
-  const favorites = useFavorites(toast);
+  const liked = useLike()(pin.id);
   const prefAsk = usePrefAsk();
   const [imgFailed, setImgFailed] = useState(false);
   const qv = useQuickView(pin.number).data || null;
@@ -354,9 +355,7 @@ function ProjectBody({
           {signedIn && isBuyer(user) ? (
             <Small icon={compare.pins.includes(pin.id) ? 'git-compare' : 'git-compare-outline'} label={compare.pins.includes(pin.id) ? 'In compare' : 'Compare'} active={compare.pins.includes(pin.id)} onPress={() => compare.toggle(pin.id)} />
           ) : null}
-          {signedIn && isAgent(user) ? (
-            <Small icon={favorites.pins.includes(pin.id) ? 'heart' : 'heart-outline'} label={favorites.pins.includes(pin.id) ? 'Saved' : 'Favourite'} active={favorites.pins.includes(pin.id)} onPress={() => favorites.toggle(pin.id)} />
-          ) : null}
+          <Small icon={liked.on ? 'heart' : 'heart-outline'} label={liked.on ? 'Saved' : 'Like'} active={liked.on} onPress={liked.toggle} />
         </View>
       </View>
 
