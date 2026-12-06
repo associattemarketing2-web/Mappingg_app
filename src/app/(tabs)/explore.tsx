@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/ui/Text';
@@ -18,7 +18,16 @@ export default function ExploreScreen() {
   const router = useRouter();
   const { projects, isPending, isError, error, refetch, isRefetching } = useProjects();
   const logos = useDeveloperLogos();
-  const [tab, setTab] = useState<Tab>('localities');
+  // `?tab=developers` (home page's "By Developer") opens that tab.
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const asTab = (v?: string): Tab | null => (v === 'localities' || v === 'developers' || v === 'more' ? v : null);
+  const [tab, setTab] = useState<Tab>(asTab(params.tab) || 'localities');
+  const [seenParam, setSeenParam] = useState(params.tab);
+  if (params.tab !== seenParam) {
+    setSeenParam(params.tab);
+    const t = asTab(params.tab);
+    if (t) setTab(t);
+  }
   const [filter, setFilter] = useState('');
 
   const groups = useMemo(

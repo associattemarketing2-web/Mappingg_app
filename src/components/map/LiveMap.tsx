@@ -261,6 +261,7 @@ const LiveMapInner = forwardRef<LiveMapHandle, Props>(function LiveMap(latest, r
       logo={false}
       compass={false}
       touchPitch={false}
+      touchRotate={false}
       onDidFinishLoadingMap={() => props.onReady?.()}
       onDidFailLoadingMap={() => props.onLoadError?.()}
       onRegionWillChange={() => setMoving(true)}
@@ -371,7 +372,10 @@ const LiveMapInner = forwardRef<LiveMapHandle, Props>(function LiveMap(latest, r
             when nothing is highlighted), and unkeyed layers would then shift into
             each other's place — MapLibre throws "`id` cannot be changed". */}
         {/* Rings drawn around the pin's round head (30pt above the tip, scaled per
-            pin size). circle-translate can't vary per pin, so one layer per size. */}
+            pin size). circle-translate can't vary per pin, so one layer per size.
+            The lift is screen-anchored ('viewport'): the pin icon always stands
+            upright on screen, so a map-anchored lift would swing the ring off to
+            the side of the pin whenever the map isn't facing north. */}
         {/* Paused while the map moves, so panning and zooming stay smooth. */}
         {anyHighlighted ? <RadarLayers key="radar" animate={animate && !moving} /> : null}
         {PIN_SIZES.map((size) => {
@@ -389,6 +393,7 @@ const LiveMapInner = forwardRef<LiveMapHandle, Props>(function LiveMap(latest, r
                 'circle-stroke-color': colors.mapInk,
                 'circle-stroke-width': 3,
                 'circle-translate': lift,
+                'circle-translate-anchor': 'viewport',
               }}
             />
           );
@@ -527,6 +532,7 @@ function RadarLayers({ animate, source }: { animate: boolean; source?: string })
               'circle-stroke-width': 3 * s,
               'circle-stroke-opacity': radar.opacity,
               'circle-translate': [0, -HEAD_Y * s],
+              'circle-translate-anchor': 'viewport',
             }}
           />
         );

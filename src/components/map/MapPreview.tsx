@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
-import { forwardRef, useCallback, useRef, useState, type ComponentType, type Ref } from 'react';
+import { forwardRef, useCallback, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { STATUS_COLOR, type PinStatus } from '@/constants/status';
@@ -27,8 +27,8 @@ const NativeMap: LiveMapComponent | null = nativeMapAvailable
 
 const LEGEND: { s: PinStatus; label: string }[] = [
   { s: 'available', label: 'Available' },
+  { s: 'construction', label: 'Under Construction' },
   { s: 'sold', label: 'Sold' },
-  { s: 'construction', label: 'Building' },
   { s: 'upcoming', label: 'Upcoming' },
 ];
 
@@ -54,6 +54,8 @@ interface Props {
   onTouching?(active: boolean): void;
   /** Show "● <text>" bottom-left instead of the status legend. */
   liveBadge?: string;
+  /** Floating content in the top-left corner (e.g. a Map / List switch). */
+  topLeft?: ReactNode;
 }
 
 export function MapPreview({
@@ -68,6 +70,7 @@ export function MapPreview({
   onExpand,
   onTouching,
   liveBadge,
+  topLeft,
 }: Props) {
   const bleed = variant === 'bleed';
   // Short phones get a shorter map, so the page around it still shows.
@@ -136,7 +139,7 @@ export function MapPreview({
           onPress={() => onOpenProject(selected)}
           accessibilityRole="button"
           accessibilityLabel={`Open ${selected.title}`}
-          style={({ pressed }) => [styles.callout, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.callout, topLeft ? styles.calloutLow : null, pressed && styles.pressed]}
         >
           <View style={styles.calloutImg}>
             {selected.image ? (
@@ -157,13 +160,15 @@ export function MapPreview({
         </Pressable>
       ) : null}
 
-      {onExpand ? (
+      {onExpand && !topLeft ? (
         <Pressable onPress={onExpand} accessibilityRole="button" accessibilityLabel="Open the full screen map" style={[styles.round, styles.expand]}>
           <Ionicons name="expand" size={18} color={colors.ink} />
         </Pressable>
       ) : null}
 
-      <View style={styles.side}>
+      {topLeft ? <View style={styles.topLeft}>{topLeft}</View> : null}
+
+      <View style={topLeft ? styles.sideTop : styles.side}>
         <Pressable onPress={() => void locate()} accessibilityRole="button" accessibilityLabel="Show my location" style={styles.round}>
           {locating ? <ActivityIndicator size="small" color={colors.forest} /> : <Ionicons name="navigate" size={20} color={colors.ink} />}
         </Pressable>
@@ -176,6 +181,11 @@ export function MapPreview({
             <Ionicons name="remove" size={24} color={colors.ink} />
           </Pressable>
         </View>
+        {onExpand && topLeft ? (
+          <Pressable onPress={onExpand} accessibilityRole="button" accessibilityLabel="Open the full screen map" style={styles.round}>
+            <Ionicons name="scan-outline" size={20} color={colors.ink} />
+          </Pressable>
+        ) : null}
       </View>
 
       {liveBadge ? (
@@ -310,6 +320,9 @@ const styles = StyleSheet.create({
   },
   expand: { position: 'absolute', top: 14, right: 12 },
   side: { position: 'absolute', right: 12, bottom: 70, gap: 10, alignItems: 'center' },
+  sideTop: { position: 'absolute', right: 12, top: 14, gap: 10, alignItems: 'center' },
+  topLeft: { position: 'absolute', left: 14, top: 14, right: 72 },
+  calloutLow: { top: undefined, bottom: 70 },
   zoom: { width: 46, borderRadius: 23, backgroundColor: '#fff', ...shadow.card, elevation: 5 },
   zoomBtn: { height: 46, alignItems: 'center', justifyContent: 'center' },
   zoomLine: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginHorizontal: 10 },

@@ -443,9 +443,13 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
         <PinSheet
           pin={selected}
           onClose={() => setSelected(null)}
-          onEnquire={(p) => void enquireAbout(p)}
+          onEnquire={(p) => {
+            // "Know more" always lands on the project's detail page: signed in,
+            // the enquiry is sent first; guests go straight there (free views, then sign-up).
+            if (user) void enquireAbout(p, true);
+            else if (gate.allow('project', p.id)) router.push({ pathname: '/project/[slug]', params: { slug: p.slug } });
+          }}
           onShare={(p) => void share(p)}
-          onDetails={(p) => router.push({ pathname: '/project/[slug]', params: { slug: p.slug } })}
           enquiring={busyId === selected.id}
           compare={buyer ? { on: compare.pins.includes(selected.id), toggle: () => compare.toggle(selected.id) } : undefined}
           favorite={agent ? { on: favorites.pins.includes(selected.id), toggle: () => favorites.toggle(selected.id) } : undefined}

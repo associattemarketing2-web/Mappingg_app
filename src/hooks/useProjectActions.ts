@@ -26,7 +26,8 @@ export function useProjectActions() {
    * project filled in — the same as the website's project pages.
    */
   const enquireAbout = useCallback(
-    async (pin: Pin) => {
+    /** `detailsOnError`: still open the project page if the enquiry fails (map card's "Know more"). */
+    async (pin: Pin, detailsOnError = false) => {
       if (status !== 'signedIn' || !user) {
         router.push({ pathname: '/contact', params: { project: pin.title } });
         return;
@@ -62,6 +63,7 @@ export function useProjectActions() {
           // Over the plan's limit: the "Plan limit" popup offers the upgrade (website: showPlanGate).
         } else {
           toast(errorMessage(e));
+          if (detailsOnError) router.push({ pathname: '/project/[slug]', params: { slug: pin.slug } });
         }
       } finally {
         setBusyId(null);

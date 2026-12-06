@@ -29,13 +29,12 @@ interface Props {
   onClose(): void;
   onEnquire(pin: Pin): void;
   onShare(pin: Pin): void;
-  onDetails(pin: Pin): void;
   compare?: { on: boolean; toggle(): void };
   favorite?: { on: boolean; toggle(): void };
   enquiring?: boolean;
 }
 
-export function PinSheet({ pin, onClose, onEnquire, onShare, onDetails, compare, favorite, enquiring }: Props) {
+export function PinSheet({ pin, onClose, onEnquire, onShare, compare, favorite, enquiring }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const prefAsk = usePrefAsk();
@@ -130,7 +129,6 @@ export function PinSheet({ pin, onClose, onEnquire, onShare, onDetails, compare,
         ) : null}
         {compare ? <Action icon={compare.on ? 'git-compare' : 'git-compare-outline'} label={compare.on ? 'Added' : 'Compare'} active={compare.on} onPress={compare.toggle} /> : null}
         {favorite ? <Action icon={favorite.on ? 'heart' : 'heart-outline'} label={favorite.on ? 'Saved' : 'Favourite'} active={favorite.on} onPress={favorite.toggle} /> : null}
-        <Action icon="information-circle-outline" label="Details" onPress={() => onDetails(pin)} />
       </View>
     </View>
   );
