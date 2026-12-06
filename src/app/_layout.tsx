@@ -62,6 +62,7 @@ export default function RootLayout() {
                 <Stack.Screen name="panel" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
                 <Stack.Screen name="live-map" options={{ headerShown: false }} />
                 <Stack.Screen name="project/[slug]" options={{ title: 'Project' }} />
+                <Stack.Screen name="browse/[kind]/index" options={{ title: '' }} />
                 <Stack.Screen name="browse/[kind]/[slug]" options={{ title: '' }} />
                 <Stack.Screen name="auth/sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
                 <Stack.Screen name="auth/sign-up" options={{ title: 'Create account', presentation: 'modal' }} />

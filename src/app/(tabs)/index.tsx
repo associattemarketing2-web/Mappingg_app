@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/Text';
-import { Brand, Dots, FeaturedCard, GOLD, GREEN, GREEN_DEEP, HeaderButton, IntentTab, LiveMapHead, NeedTile, PAGE_BG, SectionHead, Stat, Step } from '@/components/home/HomeBits';
+import { Brand, Dots, FeaturedCard, GOLD, GREEN, GREEN_DEEP, HeaderButton, HeroScene, heroStripHeight, IntentTab, LiveMapHead, NeedTile, PAGE_BG, SectionHead, Stat, Step } from '@/components/home/HomeBits';
 import { MapGate } from '@/components/map/MapGate';
 import { MapPreview } from '@/components/map/MapPreview';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -44,7 +44,7 @@ export default function HomeScreen() {
 
 const GUTTER = 18;
 const FEATURED_GAP = 12;
-const TOWERS = require('@assets/images/hero/towers.webp');
+const SKY = require('@assets/images/hero/sky.webp');
 const count = (n: number) => n.toLocaleString('en-IN');
 
 function Home() {
@@ -61,6 +61,7 @@ function Home() {
   const [scrollOn, setScrollOn] = useState(true);
   const [page, setPage] = useState(0);
   // Two cards on screen, as in the design; the row scrolls for the rest.
+  const sceneW = Math.min(width, 640);
   const cardW = Math.round(Math.min(300, (width - GUTTER * 2 - FEATURED_GAP) / 2));
 
   const pins = useMemo(() => (pinsQ.data || []).filter(hasCoords), [pinsQ.data]);
@@ -104,6 +105,8 @@ function Home() {
     [gate, router],
   );
   const status = (slug: string) => router.push({ pathname: '/browse/[kind]/[slug]', params: { kind: 'status', slug } });
+  // Explore by need: the list of localities / developers / configurations / sizes.
+  const hub = (kind: 'locality' | 'developer' | 'config' | 'area') => router.push({ pathname: '/browse/[kind]', params: { kind } });
   const search = () => router.push({ pathname: '/map', params: { search: String(Date.now()) } });
   const bell = () => {
     if (isDeveloper(user)) router.push('/notifications');
@@ -141,8 +144,16 @@ function Home() {
       >
         {/* ---- Hero ---------------------------------------------------------- */}
         <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
+          {/* The design's sky behind the text; it runs down behind the skyline's top. */}
+          <Image
+            source={SKY}
+            style={[styles.sky, { bottom: 34 + Math.round(heroStripHeight(sceneW) * 0.6) }]}
+            contentFit="fill"
+            pointerEvents="none"
+            accessibilityIgnoresInvertColors
+          />
           <View style={styles.header}>
-            <Brand />
+            <Brand tagline="REAL ESTATE, WORLDWIDE" />
             <View style={styles.headerBtns}>
               {panelOf(user) ? (
                 // Opened from the panel's logo: the way back to the panel.
@@ -169,12 +180,6 @@ function Home() {
             <OfflineBanner />
           </View>
 
-          <View style={styles.eyebrowRow}>
-            <Text style={styles.eyebrow} numberOfLines={1}>
-              REAL ESTATE, WORLDWIDE
-            </Text>
-            <View style={styles.eyebrowLine} />
-          </View>
           <View accessible accessibilityRole="header" accessibilityLabel="Find, compare and choose the right property, anywhere">
             <Text style={styles.headline} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>
               Find, Compare &amp;
@@ -196,20 +201,16 @@ function Home() {
           </View>
 
           <View style={styles.steps}>
-            <Step icon={<Ionicons name="search-outline" size={17} color={colors.ink} />} label="Search" />
-            <Step icon={<Ionicons name="copy-outline" size={16} color={colors.ink} />} label="Compare" />
-            <Step icon={<Ionicons name="checkmark-circle-outline" size={17} color={colors.ink} />} label="Shortlist" />
-            <Step icon={<Ionicons name="bar-chart-outline" size={16} color={colors.ink} />} label="Decide" />
+            {['Projects', 'Prices', 'Locations', 'Insights'].map((label) => (
+              <Step key={label} icon={<Ionicons name="checkmark-circle-outline" size={18} color={GREEN} />} label={label} />
+            ))}
           </View>
 
-          {/* Skyline under the text (never behind it); the search bar overlaps its foot. */}
-          <Image
-            source={TOWERS}
-            style={[styles.towers, { height: Math.round(Math.min(width - GUTTER * 2, 520) * (288 / 712)) }]}
-            contentFit="contain"
-            pointerEvents="none"
-            accessibilityIgnoresInvertColors
-          />
+          {/* Skyline under the text (never behind it) with featured projects pinned on
+              it; the search bar overlaps its foot. */}
+          <View style={styles.sceneBleed}>
+            <HeroScene pins={featured.map((f) => f.p)} width={sceneW} onOpen={open} />
+          </View>
 
           <Pressable onPress={search} accessibilityRole="search" accessibilityLabel="Search projects, localities or developers" style={({ pressed }) => [styles.search, pressed && styles.pressed]}>
             <Ionicons name="search" size={24} color={GREEN_DEEP} />
@@ -226,6 +227,7 @@ function Home() {
               style={({ pressed }) => [styles.filter, pressed && styles.pressed]}
             >
               <Ionicons name="options-outline" size={22} color="#fff" />
+              <View style={styles.filterDot} />
             </Pressable>
           </Pressable>
         </View>
@@ -298,10 +300,10 @@ function Home() {
           {/* ---- Explore by need --------------------------------------------- */}
           <SectionHead title="Explore by Need" />
           <View style={styles.needs}>
-            <NeedTile icon="map-marker-outline" label="By Locality" onPress={() => router.push({ pathname: '/explore', params: { tab: 'localities' } })} />
-            <NeedTile icon="office-building-outline" label="By Developer" tone="cream" onPress={() => router.push({ pathname: '/explore', params: { tab: 'developers' } })} />
-            <NeedTile icon="layers-outline" label="By Configuration" onPress={() => router.push('/projects')} />
-            <NeedTile icon="sofa-outline" label="By Amenity" tone="cream" onPress={() => router.push({ pathname: '/explore', params: { tab: 'more' } })} />
+            <NeedTile icon="map-marker-outline" label="By Locality" onPress={() => hub('locality')} />
+            <NeedTile icon="office-building-outline" label="By Developer" tone="cream" onPress={() => hub('developer')} />
+            <NeedTile icon="layers-outline" label="By Configuration" onPress={() => hub('config')} />
+            <NeedTile icon="ruler-square" label="By Sq Ft" tone="cream" onPress={() => hub('area')} />
           </View>
         </View>
       </ScrollView>
@@ -317,22 +319,19 @@ const styles = StyleSheet.create({
   hero: {
     paddingHorizontal: GUTTER,
     paddingBottom: 6,
-    backgroundImage: `linear-gradient(200deg, #e3f5ea 0%, #f4fbf6 45%, ${PAGE_BG} 100%)`,
   },
+  sky: { position: 'absolute', top: 0, left: 0, right: 0 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   headerBtns: { flexShrink: 0, flexDirection: 'row', gap: 10 },
   panelBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 23, backgroundColor: GREEN_DEEP },
   panelBtnText: { fontFamily: fonts.semibold, fontSize: 13, color: '#fff' },
   banner: { marginTop: 10, borderRadius: 12, overflow: 'hidden' },
-  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6, marginBottom: 6 },
-  eyebrow: { fontFamily: fonts.bold, fontSize: 12.5, letterSpacing: 2.6, color: colors.ink },
-  eyebrowLine: { width: 70, height: 2, borderRadius: 1, backgroundColor: GOLD },
   headline: { fontFamily: fonts.extrabold, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, color: '#123d22' },
   headRow: { flexDirection: 'row', alignItems: 'flex-start' },
   accent: { color: GOLD },
   swoosh: { height: 4, marginTop: -3, marginRight: -12, borderRadius: 2, backgroundColor: GOLD, transform: [{ rotate: '-3deg' }] },
-  towers: { width: '100%', maxWidth: 520, alignSelf: 'center', marginTop: 4, marginBottom: -30 },
-  steps: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },
+  sceneBleed: { marginHorizontal: -GUTTER, marginTop: 6, marginBottom: -34 },
+  steps: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },
   search: {
     marginTop: 16,
     flexDirection: 'row',
@@ -353,6 +352,7 @@ const styles = StyleSheet.create({
   },
   searchText: { flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 14.5, color: colors.muted },
   searchLine: { width: 1, height: 26, backgroundColor: '#dcebe1' },
+  filterDot: { position: 'absolute', top: 8, right: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: '#f2b81c', borderWidth: 1.5, borderColor: GREEN_DEEP },
   filter: { width: 64, height: 48, borderRadius: 24, backgroundColor: GREEN_DEEP, backgroundImage: `linear-gradient(160deg, #2a8a46 0%, ${GREEN_DEEP} 100%)`, alignItems: 'center', justifyContent: 'center' },
 
   content: { paddingHorizontal: GUTTER },

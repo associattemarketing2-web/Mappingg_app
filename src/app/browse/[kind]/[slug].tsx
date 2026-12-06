@@ -71,6 +71,27 @@ function copyFor(g: Group, all: Group['pins']): Copy {
         related: locs(g.pins),
         relatedTitle: 'By locality',
       };
+    case 'config':
+      return {
+        title: `${g.label} Projects`,
+        lede: `Projects offering ${g.label} homes, with developer, location, status and pricing.`,
+        related: locs(g.pins),
+        relatedTitle: 'By locality',
+      };
+    case 'area':
+      return {
+        title: `Projects with homes of ${g.label}`,
+        lede: `Projects offering units of ${g.label} (as listed by the developer), with location, configuration, status and pricing.`,
+        related: locs(g.pins),
+        relatedTitle: 'By locality',
+      };
+    case 'amenity':
+      return {
+        title: `Projects with ${g.label}`,
+        lede: `Projects whose developers list ${g.label.toLowerCase()} among their features. Check the project page for the details.`,
+        related: locs(g.pins),
+        relatedTitle: 'By locality',
+      };
   }
 }
 

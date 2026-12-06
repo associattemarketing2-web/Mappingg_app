@@ -1,6 +1,7 @@
 import { normalizePin } from '@/services/publicData';
 import type { Pin } from '@/types/models';
-import { developerGroups, findGroup, localityGroups, relatedProjects, statusGroups } from '../entities';
+import { amenitiesOf } from '../amenities';
+import { amenityGroups, areaGroups, configGroups, developerGroups, findGroup, localityGroups, relatedProjects, statusGroups } from '../entities';
 import { isFieldOn, reraNumbers, shown, teaserLine, uspPoints } from '../fieldVisibility';
 import { editDistance, fuzzyMatch, squash } from '../fuzzy';
 import { buildSuggestions, matchesText, matchesTextLoosely, matchSuggestions, pinsInArea, searchMap } from '../search';
@@ -90,6 +91,34 @@ describe('groups (website hub pages)', () => {
   });
   it('lists related projects from the same locality first', () => {
     expect(relatedProjects(pins[0]!, pins).map((p) => p.number)).toEqual([3]);
+  });
+});
+
+describe('explore by configuration and amenity', () => {
+  const a = make({ id: 'a', configuration: '2 / 3 BHK', key_usp: 'Clubhouse with swimming pool', description: '' });
+  const b = make({ id: 'b', configuration: '3 BHK / Penthouse', key_usp: 'Open space, landscaped gardens', description: 'Large office space nearby' });
+  const c = make({ id: 'c', configuration: 'Plot', key_usp: 'IT park view', description: '' });
+  it('groups configurations, BHK sizes first', () => {
+    expect(configGroups([a, b, c]).map((g) => [g.label, g.count])).toEqual([['2 BHK', 1], ['3 BHK', 2], ['Penthouses', 1], ['Plots', 1]]);
+  });
+  it('groups by size band, a range landing in every band it spans', () => {
+    const small = make({ id: 's', sqft: '450 – 650 sq ft carpet' });
+    const mid = make({ id: 'm', sqft: '1,138 sq ft carpet' });
+    const hidden = make({ id: 'h', sqft: '1,200 sq ft', field_visibility: { configuration: false } });
+    const noUnit = make({ id: 'n', sqft: '1200' });
+    expect(areaGroups([small, mid, hidden, noUnit]).map((g) => [g.slug, g.pins.map((p) => p.id)])).toEqual([
+      ['under-600', ['s']],
+      ['600-1000', ['s']],
+      ['1000-1500', ['m']],
+    ]);
+  });
+  it('reads amenities from whole words only', () => {
+    expect(amenitiesOf(a).map((x) => x.slug)).toEqual(['clubhouse', 'swimming-pool']);
+    // "space" is not a spa, an "IT park" is not a garden.
+    expect(amenitiesOf(b).map((x) => x.slug)).toEqual(['garden']);
+    expect(amenitiesOf(c)).toEqual([]);
+    expect(amenityGroups([a, b, c]).map((g) => g.slug).sort()).toEqual(['clubhouse', 'garden', 'swimming-pool']);
+    expect(findGroup('amenity', 'swimming-pool', [a, b, c])?.pins.map((p) => p.id)).toEqual(['a']);
   });
 });
 

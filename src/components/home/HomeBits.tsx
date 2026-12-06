@@ -29,14 +29,21 @@ const LINE = '#e3eee7';
 type IconName = keyof typeof Ionicons.glyphMap;
 export type McIconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
-/** Mappingg mark + "Mappingg.com" wordmark. */
-export function Brand() {
+/** Mappingg mark + "Mappingg.com" wordmark, with an optional small tagline under it. */
+export function Brand({ tagline }: { tagline?: string }) {
   return (
-    <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="Mappingg.com">
+    <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel={tagline ? `Mappingg.com, ${tagline}` : 'Mappingg.com'}>
       <Image source={require('@assets/images/mappingg-mark.png')} style={styles.mark} contentFit="contain" />
-      <Text style={styles.word} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-        Mappingg<Text style={styles.dotCom}>.com</Text>
-      </Text>
+      <View style={styles.wordCol}>
+        <Text style={styles.word} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          Mappingg<Text style={styles.dotCom}>.com</Text>
+        </Text>
+        {tagline ? (
+          <Text style={styles.tagline} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {tagline}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -104,6 +111,75 @@ export function LiveMapHead({ onOpen }: { onOpen(): void }) {
         </Text>
         <Ionicons name="arrow-forward" size={16} color="#fff" />
       </Pressable>
+    </View>
+  );
+}
+
+// The hero's skyline (assets/images/hero/skyline.webp, 941 × 266, cut from the
+// design) has four towers marked with glowing dots. Each slot is one of them:
+// the dot's centre in image pixels and the width of the design's callout there.
+// The first slot (the tallest tower) gets the gold callout.
+const SKYLINE = require('@assets/images/hero/skyline.webp');
+const SKYLINE_W = 941;
+const SKYLINE_H = 266;
+const CALLOUT_SLOTS = [
+  { x: 628, y: 27, w: 207 }, // tallest tower, centre
+  { x: 424, y: 104, w: 175 },
+  { x: 826, y: 94, w: 153 },
+  { x: 198, y: 142, w: 182 },
+];
+/** Room above the skyline for the callouts that stand over its top. */
+const SCENE_TOP = 44;
+
+export const heroStripHeight = (width: number) => Math.round(width * (SKYLINE_H / SKYLINE_W));
+
+const priceText = (pin: Pin) => {
+  const price = shown(pin, 'price', pin.price);
+  return price ? (/^\d/.test(price) ? `₹${price}` : price) : '';
+};
+
+/** The hero's skyline with up to four real projects pinned on its towers (name + price). */
+export function HeroScene({ pins, width, onOpen }: { pins: Pin[]; width: number; onOpen(pin: Pin): void }) {
+  const scale = width / SKYLINE_W;
+  const stripH = heroStripHeight(width);
+  const sceneH = SCENE_TOP + stripH;
+  const stem = Math.max(8, Math.round(20 * scale));
+  const picked = pins.filter((p) => priceText(p)).slice(0, CALLOUT_SLOTS.length);
+  return (
+    <View style={[styles.scene, { width, height: sceneH }]}>
+      <Image source={SKYLINE} style={[styles.sceneSkyline, { width, height: stripH }]} contentFit="fill" pointerEvents="none" accessibilityIgnoresInvertColors />
+      {picked.map((pin, i) => {
+        const slot = CALLOUT_SLOTS[i]!;
+        const gold = i === 0;
+        const w = Math.max(80, Math.round(slot.w * scale * 1.1));
+        // Anchored at the top of the tower's dot; the stem and pointer reach down to it.
+        const left = Math.min(Math.max(2, Math.round(slot.x * scale - w / 2)), width - w - 2);
+        const bottom = Math.round(sceneH - (SCENE_TOP + (slot.y - 12) * scale));
+        return (
+          <View key={pin.id} style={[styles.calloutWrap, { left, bottom, width: w }]} pointerEvents="box-none">
+            <Pressable
+              onPress={() => onOpen(pin)}
+              accessibilityRole="button"
+              accessibilityLabel={`${pin.title}, ${priceText(pin)}`}
+              style={({ pressed }) => [styles.callout, gold && styles.calloutGold, pressed && styles.pressed]}
+            >
+              <View style={[styles.calloutIcon, gold && styles.calloutIconGold]}>
+                <MaterialCommunityIcons name="office-building" size={13} color="#fff" />
+              </View>
+              <View style={styles.calloutText}>
+                <Text style={[styles.calloutName, gold && styles.calloutOnGold]} numberOfLines={1}>
+                  {pin.title}
+                </Text>
+                <Text style={[styles.calloutPrice, gold && styles.calloutOnGold]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {priceText(pin)}
+                </Text>
+              </View>
+            </Pressable>
+            <View style={[styles.pointer, gold && styles.pointerGold]} pointerEvents="none" />
+            <View style={[styles.stem, { height: stem }, gold && styles.stemGold]} pointerEvents="none" />
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -262,7 +338,9 @@ const styles = StyleSheet.create({
 
   brand: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   mark: { width: 34, height: 44 },
+  wordCol: { flexShrink: 1 },
   word: { flexShrink: 1, fontFamily: fonts.extrabold, fontSize: 27, lineHeight: 33, letterSpacing: -0.6, color: GREEN_DEEP },
+  tagline: { marginTop: -1, fontFamily: fonts.semibold, fontSize: 10, letterSpacing: 2.2, color: colors.ink },
   dotCom: { fontFamily: fonts.extrabold, color: GOLD },
   headerBtn: {
     width: 50,
@@ -314,6 +392,33 @@ const styles = StyleSheet.create({
     backgroundImage: `linear-gradient(160deg, #2a8a46 0%, ${GREEN_DEEP} 100%)`,
   },
   liveBtnText: { fontFamily: fonts.bold, fontSize: 14, color: '#fff' },
+
+  scene: { alignSelf: 'center' },
+  sceneSkyline: { position: 'absolute', left: 0, bottom: 0 },
+  calloutWrap: { position: 'absolute', alignItems: 'center' },
+  callout: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingLeft: 4,
+    paddingRight: 7,
+    paddingVertical: 4,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.97)',
+    ...cardShadow,
+  },
+  calloutGold: { backgroundColor: GOLD_DEEP, backgroundImage: 'linear-gradient(160deg, #e3ad25 0%, #a87400 100%)' },
+  calloutIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: GREEN_DEEP },
+  calloutIconGold: { backgroundColor: 'rgba(255,255,255,0.25)' },
+  calloutText: { flex: 1, minWidth: 0 },
+  calloutName: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: colors.ink },
+  calloutPrice: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 13, color: colors.ink },
+  calloutOnGold: { color: '#fff' },
+  pointer: { width: 0, height: 0, marginTop: -1, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: 'rgba(255,255,255,0.97)' },
+  pointerGold: { borderTopColor: '#b98309' },
+  stem: { width: 2, backgroundColor: 'rgba(255,255,255,0.95)' },
+  stemGold: { backgroundColor: GOLD },
 
   stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 2 },
   statText: { flexShrink: 1, minWidth: 0 },
