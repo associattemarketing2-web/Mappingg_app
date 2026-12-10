@@ -20,7 +20,8 @@ One P1 (privacy) defect was found and fixed (MOB-016). No P0 defects were found 
 | MOB-009 | P3 | Release | 15 Expo/RN packages behind the SDK 58 expected patch versions (`npm run verify` fails) | Open – needs approval |
 | MOB-010 | P3 | Tooling | `npm audit`: 8 advisories, all in build tooling | Open – needs approval |
 | MOB-011 | — | Product | Home city picker lists only Pune and Mumbai; ~530 projects (Bengaluru 446, Delhi NCR 69, Hyderabad 15…) can't be chosen as a city | Open – product decision |
-| MOB-012 | P3 | Repo hygiene | Personal WhatsApp images untracked and not git-ignored in the repo root | Open |
+| MOB-012 | P3 | Repo hygiene | WhatsApp export (Play Console screenshots) untracked and not git-ignored in the repo root | Open |
+| MOB-018 | **P1** | Release / policy | Google Play: "Invalid Data safety form" — precise & approximate location not declared (version code 4, enforced 8 Dec 2026) | Open – owner action in Play Console (steps written) |
 | MOB-013 | P3 | Docs | `docs/FEATURES.md` said project videos are thumbnail-only; the app plays them inline | Fixed (doc updated) |
 | MOB-017 | P3 | Accessibility | WhatsApp buttons: white text on `#25d366` is 1.98:1 (AA needs 4.5:1); gold text on invoice 2.88:1 | Open – needs design approval |
 | MOB-014 | — | Leads | Double-tap could create duplicate leads | Not reproduced |
@@ -92,7 +93,12 @@ One P1 (privacy) defect was found and fixed (MOB-016). No P0 defects were found 
 - **Not changed:** Home is locked and this mirrors the website. Needs a product decision.
 
 ### MOB-012 — Personal images in the repo root
-- `WhatsApp Unknown 2026-12-09 at 2.54.10 PM.zip` and its folder (5 JPEGs) are untracked and not ignored; `git add .` would commit them. Move them out of the repo. Not touched by the audit.
+- `WhatsApp Unknown 2026-12-09 at 2.54.10 PM.zip` and its folder (5 JPEGs — screenshots of the Play Console policy issue, MOB-018) are untracked and not ignored; `git add .` would commit them. Move them out of the repo once MOB-018 is resolved.
+
+### MOB-018 — Play Data safety form missing location
+- **Evidence:** Play Console screenshots (repo root WhatsApp folder): "Data safety (Precise location not declared)" and "(Approximate location not declared)", version code 4, enforced 8 Dec 2026. Code confirms location leaves the device: developer "Use my current location" (`my-projects/edit.tsx`), channel-partner missing-project form (`cp-projects.tsx`), staff HR check-in in the panel WebView (`geolocationEnabled`); plus the server's IP-based city fallback (`/api/geo/ip`).
+- **Fix:** declare both location types (collected, not shared, optional, app functionality) in Play Console and send for review — no code change or new build needed. Step-by-step in `docs/PLAY-STORE-RELEASE.md` §0. The draft form in §3 was also missing **Photos** (HR selfie, project pictures uploaded in the panel); added.
+- **Also fixed in that doc:** it named the old EAS project/owner and package (`0f37ac60…`, `mapping`, `com.mappingg.app`) as the production target; now matches `app.config.ts` (`@mappingg/mappingg`, `app.mappingg.realestate`).
 
 ### MOB-013 — Docs drift
 - `docs/FEATURES.md` ("Project video … ◐ YouTube thumbnail; tap opens YouTube") — the app now has an inline muted player (`YouTubePlayer.tsx`).

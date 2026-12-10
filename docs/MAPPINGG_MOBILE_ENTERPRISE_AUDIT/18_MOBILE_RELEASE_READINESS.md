@@ -19,7 +19,7 @@ No build was started and nothing was submitted. Identifiers and signing were not
 | Native versions match SDK | ❌ | MOB-009 — run `npx expo install --fix`, rebuild |
 | Push (FCM) | ⚠ | Needs `GOOGLE_SERVICES_JSON` on EAS or push silently off |
 | Licensed satellite tiles | ⚠ | Production EAS build fails without them (by design) |
-| Data safety form | ⚠ | Must declare: location (approximate + precise, optional), personal info (name, email, phone), app interactions/enquiries, device push token; data encrypted in transit; account deletion available in-app |
+| Data safety form | ❌ **Rejected 8 Dec (MOB-018)** — location not declared; fix steps in `docs/PLAY-STORE-RELEASE.md` §0. | Must declare: location (approximate + precise, optional), personal info (name, email, phone), app interactions/enquiries, device push token; data encrypted in transit; account deletion available in-app |
 | Account deletion | ✅ | In-app screen + web fallback (`docs/ACCOUNT-DELETION.md`) |
 | Payments policy | ✅ | Nothing sold in-app; checkout hosts blocked |
 | Store assets | ⚠ not reviewed | `store-assets/` exists |
