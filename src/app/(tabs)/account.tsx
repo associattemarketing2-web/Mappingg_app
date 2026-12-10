@@ -51,7 +51,7 @@ export default function AccountScreen() {
       { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
     ]);
 
-  // Password-confirmed deletion (falls back to a request until the website route exists).
+  // Every account can be deleted: buyer, channel partner, developer, employee and super admin.
   const confirmDelete = () => router.push('/delete-account');
 
   const openSite = (path: string) => void WebBrowser.openBrowserAsync(siteLink(path)).catch(() => openUrl(siteLink(path)));
@@ -133,7 +133,7 @@ export default function AccountScreen() {
           ) : null}
           {panelOf(user) ? <Row icon="speedometer-outline" label={isStaff(user) ? 'Open super admin' : 'Open developer panel'} onPress={() => router.replace('/panel')} /> : null}
           <Button title="Sign out" variant="danger" icon="log-out-outline" onPress={confirmSignOut} style={styles.signOut} />
-          {!isStaff(user) ? <Button title="Delete my account" variant="ghost" icon="trash-outline" onPress={confirmDelete} /> : null}
+          <Button title="Delete my account" variant="ghost" icon="trash-outline" onPress={confirmDelete} />
         </View>
       ) : status === 'loading' ? null : (
         <View style={styles.card}>

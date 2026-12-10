@@ -15,9 +15,10 @@ import { errorMessage, isApiError } from '@/services/api/errors';
 import { requestAccountDeletion } from '@/services/contact';
 
 // Delete my account (required by the App Store and Google Play for apps with
-// sign-up). The password is checked again on the server; staff accounts are
-// managed by the owner and can't be deleted here. Until the website has the
-// delete route, the request goes to the Mappingg team instead.
+// sign-up). Every role can delete itself: buyer, channel partner, developer,
+// employee (sub-admin) and super admin. The password is checked again on the
+// server, which refuses only the last super admin ("last_admin"). Accounts
+// without a password send a deletion request to the team instead.
 
 export default function DeleteAccountScreen() {
   const router = useRouter();
@@ -33,15 +34,6 @@ export default function DeleteAccountScreen() {
         <AppText variant="title">Delete account</AppText>
         <AppText style={styles.sub}>Please sign in to the account you want to delete.</AppText>
         <Button title="Sign in" onPress={() => router.replace('/auth/sign-in')} />
-      </Screen>
-    );
-  }
-
-  if (isStaff(user)) {
-    return (
-      <Screen>
-        <AppText variant="title">Delete account</AppText>
-        <AppText style={styles.sub}>Mappingg team accounts are managed by the owner. Please ask them to remove this account.</AppText>
       </Screen>
     );
   }
@@ -82,6 +74,7 @@ export default function DeleteAccountScreen() {
     } catch (e) {
       // Accounts created with Google on the website have no password to confirm with.
       if (isApiError(e) && e.code === 'no_password') await sendRequestInstead();
+      else if (isApiError(e) && e.code === 'last_admin') setError('You are the only super admin. Make another account super admin on the website first, then delete this one.');
       else setError(isApiError(e) && e.code === 'wrong_password' ? 'That password is not correct.' : errorMessage(e));
     } finally {
       running.current = false;
@@ -141,6 +134,7 @@ export default function DeleteAccountScreen() {
         <Text style={styles.noteText}>
           Records of the projects you enquired about are kept for statistics, with your name, email, phone number and messages removed.
           Projects a developer added stay on the map.
+          {isStaff(user) ? ' Accounts and leads assigned to you are unassigned and stay with the team.' : ''}
         </Text>
       </View>
       {error ? (

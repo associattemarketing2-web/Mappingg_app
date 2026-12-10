@@ -22,6 +22,7 @@ interface Props {
   onLiveMap(): void;
   onReload(): void;
   onSignOut(): void;
+  onDeleteAccount(): void;
 }
 
 const MENU_TEXT: Record<string, { title: string; sub: string }> = {
@@ -71,6 +72,10 @@ export function PanelProfile(p: Props) {
         <Ionicons name="log-out-outline" size={20} color={colors.danger} />
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
+      <Pressable onPress={p.onDeleteAccount} accessibilityRole="button" style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.7 }]}>
+        <Ionicons name="trash-outline" size={18} color={colors.muted} />
+        <Text style={styles.deleteText}>Delete my account</Text>
+      </Pressable>
 
       <Text style={styles.meta}>
         Mappingg {ExpoConstants.expoConfig?.version || ''} · {config.apiBaseUrl.replace(/^https?:\/\//, '')}
@@ -115,5 +120,7 @@ const styles = StyleSheet.create({
   wait: { padding: 16, fontFamily: fonts.regular, color: colors.muted },
   signOut: { marginTop: 22, minHeight: TOUCH, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.danger, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   signOutText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.danger },
+  deleteBtn: { marginTop: 8, minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  deleteText: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
   meta: { marginTop: 18, textAlign: 'center', fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
 });

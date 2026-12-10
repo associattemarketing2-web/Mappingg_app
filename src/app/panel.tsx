@@ -286,6 +286,7 @@ function Panel({ kind, PanelWebView }: { kind: PanelKind; PanelWebView: typeof P
                 toast('Refreshing…');
               }}
               onSignOut={() => void signOut()}
+              onDeleteAccount={() => router.push('/delete-account')}
             />
           </View>
         ) : null}
