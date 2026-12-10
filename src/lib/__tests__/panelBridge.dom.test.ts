@@ -266,4 +266,15 @@ describe('panel bridge', () => {
     expect(messages.find((m) => m.type === 'clipboard')?.text).toBe('P51700000001');
     expect(types).toContain('share');
   });
+
+  it('never opens Razorpay Checkout inside the app (Google Play payments policy)', () => {
+    mountShell();
+    window.eval(bridgeScript('shell'));
+    const w = window as unknown as { Razorpay: new (o: unknown) => { open(): void } };
+    // The website's loader (loadRazorpay) uses window.Razorpay when present, and can't replace it.
+    w.Razorpay = function Fake() {} as unknown as typeof w.Razorpay;
+    new w.Razorpay({ key: 'rzp_live_x', order_id: 'order_1' }).open();
+    expect(messages.some((m) => m.type === 'nopay')).toBe(true);
+    expect(document.querySelector('script[src*="razorpay"]')).toBeNull();
+  });
 });

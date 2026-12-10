@@ -29,7 +29,8 @@
     "build:ios": "npx eas-cli@latest build --profile production --platform ios",
     "smoke:api": "node scripts/smoke-api.mjs",
     "eas:login": "npx eas-cli@latest login",
-    "eas:whoami": "npx eas-cli@latest whoami"
+    "eas:whoami": "npx eas-cli@latest whoami",
+    "verify:data": "node scripts/verify-live-data.mjs"
   },
   "jest": {
     "projects": [
@@ -78,11 +79,13 @@
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.12",
     "expo-dev-client": "~58.0.20",
+    "expo-device": "~58.0.5",
     "expo-file-system": "~58.0.9",
     "expo-font": "~58.0.8",
     "expo-image": "~58.0.18",
     "expo-linking": "~58.0.17",
     "expo-location": "~58.0.22",
+    "expo-notifications": "~58.1.11",
     "expo-print": "~58.0.9",
     "expo-router": "~58.0.31",
     "expo-secure-store": "~58.0.3",

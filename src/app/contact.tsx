@@ -1,9 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
-import { openUrl } from '@/lib/openLink';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Checkbox, ChoicePills } from '@/components/ui/Choice';
@@ -11,7 +9,6 @@ import { PhoneField } from '@/components/ui/PhoneField';
 import { Screen } from '@/components/ui/Screen';
 import { SelectField } from '@/components/ui/SelectField';
 import { TextField } from '@/components/ui/TextField';
-import { whatsappGeneralUrl } from '@/constants/contact';
 import { colors, fonts, radius } from '@/constants/theme';
 import { DEFAULT_CODE, formatPhone, isValidNumber, PHONE_ERROR } from '@/lib/phone';
 import { useAuth } from '@/providers/AuthProvider';
@@ -37,7 +34,6 @@ export default function ContactScreen() {
   const [consentWa, setConsentWa] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
 
   const buying = subject === 'Project enquiry';
   const hasNeeds = buying && Object.values(needs).some(Boolean);
@@ -62,29 +58,13 @@ export default function ContactScreen() {
         consent_call: consentCall,
         consent_whatsapp: consentWa,
       });
-      setDone(true);
+      router.replace({ pathname: '/thank-you', params: { kind: 'contact', name: name.trim() } });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
   };
-
-  if (done) {
-    return (
-      <Screen>
-        <View style={styles.done}>
-          <Ionicons name="checkmark-circle" size={54} color={colors.success} />
-          <AppText variant="title" style={styles.center}>
-            Thank you, {name.trim().split(' ')[0]}! We’ve got your message.
-          </AppText>
-          <AppText style={styles.center}>Our team will get back to you shortly at the contact details you shared.</AppText>
-          <Button title="Explore projects" onPress={() => router.replace('/projects')} style={styles.stretch} />
-          <Button title="Chat on WhatsApp" variant="whatsapp" icon="logo-whatsapp" onPress={() => void openUrl(whatsappGeneralUrl())} style={styles.stretch} />
-        </View>
-      </Screen>
-    );
-  }
 
   return (
     <Screen>
@@ -125,7 +105,4 @@ const styles = StyleSheet.create({
   error: { backgroundColor: colors.dangerBg, padding: 12, borderRadius: radius.md, marginTop: 10 },
   errorText: { color: colors.danger, fontFamily: fonts.medium, fontSize: 14 },
   send: { marginTop: 14 },
-  done: { alignItems: 'center', gap: 12, paddingTop: 40 },
-  center: { textAlign: 'center' },
-  stretch: { alignSelf: 'stretch' },
 });

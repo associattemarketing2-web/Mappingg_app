@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -15,6 +15,7 @@ import { CITY_LABELS, type CityKey } from '@/lib/city';
 import { buildSuggestions, matchesText, matchesTextLoosely, matchSuggestions, type Suggestion } from '@/lib/search';
 import { useGuestGate } from '@/providers/GuestGateProvider';
 import { useProjects } from '@/hooks/usePublicData';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { slugify } from '@/lib/slug';
 import type { Pin } from '@/types/models';
 
@@ -29,7 +30,8 @@ export default function ProjectsScreen() {
   const params = useLocalSearchParams<{ q?: string }>();
   const router = useRouter();
   const gate = useGuestGate();
-  const { projects, isPending, isError, error, refetch, isRefetching } = useProjects();
+  const { projects, isPending, isError, error, refetch } = useProjects();
+  const pull = usePullToRefresh(refetch);
   const [query, setQuery] = useState(params.q || '');
   const [status, setStatus] = useState<string>('all');
   const [city, setCity] = useState<string>('all');
@@ -94,7 +96,7 @@ export default function ProjectsScreen() {
         initialNumToRender={8}
         maxToRenderPerBatch={10}
         windowSize={9}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} colors={[colors.forest]} tintColor={colors.forest} />}
+        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} colors={[colors.forest]} tintColor={colors.forest} />}
         ListHeaderComponent={
           <View>
             <View style={styles.search}>

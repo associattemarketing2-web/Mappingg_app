@@ -64,7 +64,7 @@ export default function SignUpScreen() {
       if (dev.reraProject.trim().length < 4) e.reraProject = 'Enter a MahaRERA project number.';
     } else if (role === 'agent') {
       if (!agent.agency.trim()) e.agency = 'Required';
-      if (agent.reraAgent.trim().length < 4) e.reraAgent = 'Enter your MahaRERA agent number.';
+      if (agent.reraAgent.trim().length < 4) e.reraAgent = 'Enter your RERA number.';
       if (!agent.areas.trim()) e.areas = 'Required';
     }
     if (!terms) e.terms = 'Please agree to the Terms and Privacy Policy.';
@@ -194,7 +194,7 @@ export default function SignUpScreen() {
         <View style={styles.group}>
           <AppText variant="label">Agency details</AppText>
           <TextField label="Agency / firm name (or “Individual”)" value={agent.agency} onChangeText={(v) => setAgent({ ...agent, agency: v })} placeholder="e.g. Prime Realty Advisors" error={errors.agency} />
-          <TextField label="MahaRERA agent no." value={agent.reraAgent} onChangeText={(v) => setAgent({ ...agent, reraAgent: v })} autoCapitalize="characters" placeholder="A5XXXXXXXXXX" error={errors.reraAgent} />
+          <TextField label="RERA no." value={agent.reraAgent} onChangeText={(v) => setAgent({ ...agent, reraAgent: v })} autoCapitalize="characters" placeholder="A5XXXXXXXXXX" error={errors.reraAgent} />
           <TextField label="Areas you work in" value={agent.areas} onChangeText={(v) => setAgent({ ...agent, areas: v })} placeholder="Mundhwa, Kharadi" error={errors.areas} />
         </View>
       )}

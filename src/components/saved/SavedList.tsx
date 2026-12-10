@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { ProjectCard } from '@/components/ProjectCard';
@@ -9,6 +9,7 @@ import { isFieldOn } from '@/lib/fieldVisibility';
 import { usePins } from '@/hooks/usePublicData';
 import { useProjectActions } from '@/hooks/useProjectActions';
 import { useFavorites } from '@/hooks/useSavedList';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { isAgent, isBuyer, useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import type { Pin } from '@/types/models';
@@ -21,6 +22,7 @@ export function SavedList() {
   const { user, status } = useAuth();
   const pinsQ = usePins();
   const favs = useFavorites(toast);
+  const pull = usePullToRefresh(favs.refetch);
   const { enquireAbout } = useProjectActions();
 
   if (status !== 'signedIn') {
@@ -36,8 +38,8 @@ export function SavedList() {
       data={list}
       keyExtractor={(p) => p.id}
       contentContainerStyle={styles.list}
-      onRefresh={() => void favs.refetch()}
-      refreshing={favs.isRefetching}
+      onRefresh={pull.onRefresh}
+      refreshing={pull.refreshing}
       ListEmptyComponent={<EmptyState icon="heart-outline" title="No saved projects yet" text="Tap the ♡ on any project to save it here." />}
       renderItem={({ item }) => (
         <View>

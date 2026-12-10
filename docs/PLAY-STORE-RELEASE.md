@@ -38,13 +38,16 @@ Answer from what the app does today. Confirm each line before submitting.
 |---|---|---|---|---|
 | Name, email, phone number | Yes | No | Account management, app functionality | Sign-up, profile, add-mobile, WhatsApp OTP (`src/services/auth.ts`) |
 | User IDs | Yes | No | Account management | Session token stored in `expo-secure-store` |
-| Approximate + precise location | Yes, **only for developer accounts** that set a project location | No | App functionality | Buyers: location only moves the map on the device (`(tabs)/index.tsx`). Developers: `my-projects/edit.tsx` saves the position as the project's coordinates |
+| **Device or other IDs** (push token — added 9 Dec 2026) | Yes | No | App functionality | The phone's Expo push token is sent to `www.mappingg.com` after sign-in so the account gets its notifications (`src/services/push.ts`); removed at sign-out. Delivered via Expo / Firebase Cloud Messaging (Google) — service providers, not "sharing" |
+| **Precise location** and **Approximate location** (declare BOTH — Google flagged version code 4 on 8 Dec 2026 for leaving them out) | Yes — optional, only when the person uses the feature | No | App functionality | Sent to `www.mappingg.com` in three places: (1) developers — "Use my current location" in `my-projects/edit.tsx` saves it as the project's map position; (2) channel partners — the same button in `cp-projects.tsx`; (3) Mappingg staff — HR check-in in the panel WebView (`geolocationEnabled`, website `components/hr/Capture.tsx`) saves GPS with the attendance record. "Near me" and the nearby lists only use it on the device. Not processed ephemerally (it is stored), not required (users can decline the permission) |
 | Messages / other user content | Yes | Possibly, see note | App functionality | Enquiries and contact form go to `www.mappingg.com`. If `EXPO_PUBLIC_LEAD_SHEET_WEBHOOK_URL` is set for production, the device also copies enquiries to a Google Apps Script, so declare that |
 | Crash logs, analytics, ads | No | No | — | No analytics, crash reporting or ad SDKs in `package.json` |
+| Financial info (payment info, purchase history) | **No** | No | — | Razorpay is live on the **website only** (9 Dec 2026). The app has no payment SDK and sells nothing (Google Play payments policy); the panel WebView blocks razorpay.com and stubs `window.Razorpay` (`src/lib/panelBridge.ts`). The app only *shows* the account's own plan, payments and invoices read from the server |
 
 - Data encrypted in transit: **Yes** (release builds refuse non-HTTPS API URLs, `app.config.ts`).
 - Users can request deletion: **Yes**, in the app and at `https://www.mappingg.com/delete-account`.
 - Map tiles are fetched from OpenStreetMap and ArcGIS, which see the device's IP address like any web request. Mention them in the privacy policy.
+- Privacy policy URL: `https://www.mappingg.com/privacy` (payments section added 9 Dec 2026). Refund policy: `https://www.mappingg.com/refund-policy`.
 - Ads: **No**. Target audience: adults (real estate). Content rating questionnaire: no objectionable content.
 
 ## 4. Database password rotation plan (website)

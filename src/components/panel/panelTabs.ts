@@ -1,4 +1,4 @@
-import type { Ionicons } from '@expo/vector-icons';
+import type Ionicons from '@expo/vector-icons/Ionicons';
 
 // The website panels' sections (components/admin/AdminApp.tsx TAB_META / NAV and
 // components/dashboard/DeveloperApp.tsx TABS), matched by their label. Which
@@ -39,6 +39,10 @@ export const TAB_ICON: Record<string, { on: IconName; off: IconName }> = {
   'My Attendance': { on: 'time', off: 'time-outline' },
   'Event registrations': { on: 'ticket', off: 'ticket-outline' },
   'Edit all details': { on: 'create', off: 'create-outline' },
+  // Added on the website 29 Nov – 9 Dec 2026.
+  Land: { on: 'earth', off: 'earth-outline' },
+  Approvals: { on: 'checkmark-circle', off: 'checkmark-circle-outline' },
+  'Channel partners': { on: 'briefcase', off: 'briefcase-outline' },
 };
 // The website can rename or add tabs at any time (and labels may carry emoji
 // or counts), so anything not listed above is matched by keyword. A plain
@@ -119,6 +123,7 @@ export const SHORT_LABEL: Record<string, string> = {
   'Map & Projects': 'Map',
   'Content & SEO': 'Content',
   'HR & Attendance': 'HR',
+  'Channel partners': 'Partners',
   'My Attendance': 'Attendance',
   'WhatsApp Inbox': 'Inbox',
   'Event registrations': 'Events',

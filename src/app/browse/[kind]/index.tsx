@@ -1,4 +1,5 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -11,6 +12,7 @@ import { CITY_LABELS } from '@/lib/city';
 import { AREA_BANDS, cityOf, groupsOf, isGroupKind, type Group, type GroupKind } from '@/lib/entities';
 import { fuzzyMatch } from '@/lib/fuzzy';
 import { useDeveloperLogos, useProjects } from '@/hooks/usePublicData';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
 // Every locality / developer / configuration / amenity with projects behind it
 // (home page → "Explore by need"). A row opens that group's projects.
@@ -29,7 +31,8 @@ const COPY: Partial<Record<GroupKind, { title: string; lede: string; search: str
 export default function BrowseHubScreen() {
   const { kind = '' } = useLocalSearchParams<{ kind: string }>();
   const router = useRouter();
-  const { projects, isPending, isError, error, refetch, isRefetching } = useProjects();
+  const { projects, isPending, isError, error, refetch } = useProjects();
+  const pull = usePullToRefresh(refetch);
   const logos = useDeveloperLogos();
   const [query, setQuery] = useState('');
   const groups = useMemo(() => (isGroupKind(kind) ? groupsOf(kind, projects) : []), [kind, projects]);
@@ -68,8 +71,8 @@ export default function BrowseHubScreen() {
         keyExtractor={(g) => g.slug}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        refreshing={isRefetching}
-        onRefresh={() => void refetch()}
+        refreshing={pull.refreshing}
+        onRefresh={pull.onRefresh}
         initialNumToRender={16}
         ListHeaderComponent={
           <View style={styles.header}>

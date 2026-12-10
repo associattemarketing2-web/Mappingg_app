@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 // Dynamic Expo config for the Mappingg mobile app.
@@ -67,6 +68,11 @@ const LOCATION_REASON = 'Mappingg uses your location to show real estate project
 // HR & Attendance (website 26 Nov 2026): staff check in with a selfie in the panel. The camera is
 // only opened by that page, after the person taps check-in; nothing is recorded in the background.
 const CAMERA_REASON = 'Mappingg uses the camera only when you take the attendance selfie for HR check-in.';
+// Push notifications on Android go through Firebase Cloud Messaging: the build needs the
+// Firebase project's google-services.json (docs/PUSH-NOTIFICATIONS.md). On EAS, upload it
+// as a file environment variable GOOGLE_SERVICES_JSON; locally, put it next to this file.
+// Without it the app still builds and runs — it just can't receive push on Android.
+const GOOGLE_SERVICES = process.env.GOOGLE_SERVICES_JSON || (existsSync('./google-services.json') ? './google-services.json' : undefined);
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -110,6 +116,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ...(variant === 'development' ? [] : ['android.permission.SYSTEM_ALERT_WINDOW']),
     ],
     predictiveBackGestureEnabled: false,
+    ...(GOOGLE_SERVICES ? { googleServicesFile: GOOGLE_SERVICES } : {}),
   },
   // Native app only (the website is the web version), so the dev server never
   // tries to build a web bundle — react-native-web is intentionally not installed.
@@ -129,6 +136,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       { image: './assets/splash-icon.png', imageWidth: 160, resizeMode: 'contain', backgroundColor: '#ffffff' },
     ],
     '@maplibre/maplibre-react-native',
+    // Push notifications (project / land / account news; team alerts for staff). Android 13+
+    // asks for the notification permission once, after sign-in.
+    ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#0f5c47', defaultChannel: 'default' }],
     // Camera / NFC / Wi-Fi are optional, so Play still offers the app to devices without them.
     './plugins/withOptionalHardware',
     [

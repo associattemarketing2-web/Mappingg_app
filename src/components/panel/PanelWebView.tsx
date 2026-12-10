@@ -246,6 +246,10 @@ export const PanelWebView = forwardRef<PanelWebViewHandle, Props>(function Panel
         case 'boot':
           if (msg.ok === false) onSignedOut();
           break;
+        case 'nopay':
+          // A panel page tried to open Razorpay Checkout: nothing is sold in the app.
+          toast('Plans can’t be bought in the app.');
+          break;
         case 'error':
           if (msg.message === 'offline') setFailed(true);
           else if (msg.message === 'download') toast('Download failed. Please try again.');

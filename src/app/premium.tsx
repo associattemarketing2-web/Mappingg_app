@@ -12,6 +12,7 @@ import { TextField } from '@/components/ui/TextField';
 import { colors, fonts, radius } from '@/constants/theme';
 import { usePins } from '@/hooks/usePublicData';
 import { useCompare, useFavorites } from '@/hooks/useSavedList';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { dayOptions, monthOptions } from '@/lib/dates';
 import { projectInsights } from '@/lib/insights';
 import { isBuyer, useAuth } from '@/providers/AuthProvider';
@@ -45,6 +46,7 @@ export default function PremiumScreen() {
   const { status, user } = useAuth();
   const enabled = status === 'signedIn' && isBuyer(user);
   const me = useQuery({ queryKey: subKeys.current, queryFn: getMySubscription, enabled });
+  const pull = usePullToRefresh(me.refetch);
   const pinsQ = usePins();
   const favs = useFavorites(toast);
   const compare = useCompare(toast);
@@ -62,7 +64,7 @@ export default function PremiumScreen() {
   const locked = (title: string, text: string) => <Locked title={title} text={text} />;
 
   return (
-    <Screen background={colors.land} onRefresh={() => void me.refetch()} refreshing={me.isRefetching}>
+    <Screen background={colors.land} onRefresh={pull.onRefresh} refreshing={pull.refreshing}>
       <View style={subStyles.stack}>
         <Text style={subStyles.muted}>{premium ? 'Your Buyer Premium tools.' : 'The loan calculator is free. The other tools are part of Buyer Premium.'}</Text>
 

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Redirect, useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -39,6 +39,7 @@ import { cityGroups, cityOf, developerGroups, localityGroups } from '@/lib/entit
 import { haversineKm } from '@/lib/geo';
 import { useLike } from '@/hooks/useLike';
 import { usePins } from '@/hooks/usePublicData';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useUserLocation } from '@/hooks/useUserLocation';
 import { awaitingApproval, isDeveloper, panelOf, useAuth } from '@/providers/AuthProvider';
 import { useGuestGate } from '@/providers/GuestGateProvider';
@@ -87,6 +88,14 @@ function Home() {
   const pinsQ = usePins();
   const like = useLike();
   const loc = useUserLocation();
+  const { refetch: refetchPins } = pinsQ;
+  const { refresh: refreshLocation } = loc;
+  const pull = usePullToRefresh(
+    useCallback(() => {
+      refreshLocation();
+      return refetchPins();
+    }, [refetchPins, refreshLocation]),
+  );
   const [scrollOn, setScrollOn] = useState(true);
   const [page, setPage] = useState(0);
   // Where the headline and the line under it end (hero coordinates), measured.
@@ -101,7 +110,8 @@ function Home() {
   const projects = useMemo(() => pins.filter((p) => p.isProject), [pins]);
   const cities = useMemo(() => cityGroups(projects), [projects]);
   // The city shown: the one picked, else the visitor's own (when we list it), else Pune.
-  const userCity = loc.coords ? cityFrom('', loc.coords.lat, loc.coords.lng) : null;
+  // Location not allowed: the approximate area of the phone's network picks the city (never "near you").
+  const userCity = loc.coords ? cityFrom('', loc.coords.lat, loc.coords.lng) : loc.approx ? cityFrom(loc.approx.city, loc.approx.lat, loc.approx.lng) : null;
   const city: CityKey | 'all' = picked ?? (userCity && cities.some((c) => c.slug === userCity) ? userCity : 'pune');
   const cityName = city === 'all' ? '' : CITY_LABELS[city].split(' & ')[0]!;
   const inCity = useMemo(() => (city === 'all' ? projects : projects.filter((p) => cityOf(p) === city)), [city, projects]);
@@ -186,11 +196,8 @@ function Home() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={pinsQ.isRefetching}
-            onRefresh={() => {
-              void pinsQ.refetch();
-              loc.refresh();
-            }}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             colors={[GREEN]}
             tintColor={GREEN}
             progressViewOffset={insets.top}

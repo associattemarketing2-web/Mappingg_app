@@ -22,7 +22,7 @@ export const CONTACT_CHOICES = {
 export const CONTACT_PLACEHOLDER: Record<string, string> = {
   'Project enquiry': 'Anything else? e.g. a project you liked, or a question about a locality.',
   'List my project': 'Project name, location and MahaRERA number.',
-  'Channel partner': 'Your name or firm and MahaRERA agent number.',
+  'Channel partner': 'Your name or firm and RERA number.',
   Correction: 'Which project, and what needs fixing?',
   'Something else': 'How can we help?',
 };

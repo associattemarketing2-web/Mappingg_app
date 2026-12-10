@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -27,7 +27,9 @@ function embedHtml(id: string): string {
 // "Watch on YouTube", channel name) opens in the YouTube app / browser instead.
 const keepInside: WebViewProps['onShouldStartLoadWithRequest'] = (req) => {
   const url = req.url || '';
-  if (url === 'about:blank' || url.startsWith(ORIGIN) || /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//.test(url)) return true;
+  // The origin must match exactly: a bare prefix check would also accept https://www.mappingg.com.example.net/.
+  const ours = url === ORIGIN || url.startsWith(`${ORIGIN}/`);
+  if (url === 'about:blank' || ours || /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//.test(url)) return true;
   if (req.isTopFrame === false) return true;
   if (/^https?:/i.test(url)) void openUrl(url);
   return false;

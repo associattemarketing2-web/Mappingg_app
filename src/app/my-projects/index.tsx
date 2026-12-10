@@ -14,6 +14,7 @@ import { openUrl } from '@/lib/openLink';
 import { usePlanGate } from '@/providers/PlanGateProvider';
 import { errorMessage } from '@/services/api/errors';
 import type { DeveloperProject } from '@/types/models';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
 // A developer's own projects (website: developer dashboard → Projects). Every
 // add or edit is held for review by the Mappingg team before it goes live, and
@@ -33,6 +34,7 @@ export default function MyProjectsScreen() {
   const { user, status } = useAuth();
   const enabled = status === 'signedIn' && isDeveloper(user) && !awaitingApproval(user);
   const q = useQuery({ queryKey: ['me', 'projects'], queryFn: getMyProjects, enabled });
+  const pull = usePullToRefresh(q.refetch);
   const del = useMutation({
     mutationFn: requestProjectDelete,
     onSuccess: () => {
@@ -75,8 +77,8 @@ export default function MyProjectsScreen() {
       data={q.data}
       keyExtractor={(p) => p.id}
       contentContainerStyle={styles.list}
-      refreshing={q.isRefetching}
-      onRefresh={() => void q.refetch()}
+      refreshing={pull.refreshing}
+      onRefresh={pull.onRefresh}
       ListHeaderComponent={
         <View style={styles.header}>
           <AppText variant="caption">
@@ -101,6 +103,8 @@ export default function MyProjectsScreen() {
               </View>
             </View>
             <Text style={styles.meta}>{[p.location, STATUS_LABEL[p.status] || p.status, p.type, p.configuration, p.price].filter(Boolean).join(' · ')}</Text>
+            {p.live_while_review ? <Text style={styles.note}>Your changes are waiting for approval — the map shows the approved version until then.</Text> : null}
+            {p.review === 'live' && p.review_note ? <Text style={styles.note}>Last changes not approved: {p.review_note} — the live version stays.</Text> : null}
             {p.review === 'rejected' && p.review_note ? <Text style={styles.note}>Reason: {p.review_note}. Edit it and send it again.</Text> : null}
             {p.delete_requested ? <Text style={styles.note}>Delete requested — waiting for the Mappingg team.</Text> : null}
             {!p.delete_requested && p.delete_note ? <Text style={styles.note}>Delete request declined: {p.delete_note}</Text> : null}

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import ExpoConstants from 'expo-constants';
 import { Image } from 'expo-image';
@@ -18,6 +18,8 @@ import { EMAIL, LEGAL_PAGES, siteLink, SOCIALS, whatsappGeneralUrl, WHATSAPP_DIS
 import { colors, fonts, radius, TOUCH } from '@/constants/theme';
 import { awaitingApproval, isAgent, isBuyer, isDeveloper, isStaff, panelOf, useAuth } from '@/providers/AuthProvider';
 import { getNotifications } from '@/services/account';
+import { getMyLands } from '@/services/partner';
+import { usePush } from '@/providers/PushProvider';
 
 const ROLE_LABEL: Record<string, string> = {
   buyer: 'Buyer / Investor',
@@ -32,6 +34,12 @@ export default function AccountScreen() {
   const { status, user, signOut, offline, sessionEnded, refresh } = useAuth();
   const developer = status === 'signedIn' && isDeveloper(user) && !awaitingApproval(user);
   const notif = useQuery({ queryKey: ['me', 'notifications'], queryFn: getNotifications, enabled: developer });
+  // "My land" shows once the super admin lets this partner add land, or they already have some (website: can_add_land).
+  const partner = status === 'signedIn' && isAgent(user) && !awaitingApproval(user);
+  const lands = useQuery({ queryKey: ['me', 'lands'], queryFn: getMyLands, enabled: partner });
+  const showLand = !!lands.data && (lands.data.canAdd || lands.data.lands.length > 0);
+  // Push notifications were declined: offer to turn them on (asks again, or opens Settings).
+  const push = usePush();
   // Plans & billing: buyers always; developers and channel partners once approved (website: same).
   // Only while the website's subscription master switch is on (Super admin → Subscriptions).
   const subsOn = useSubscriptionsEnabled();
@@ -92,6 +100,9 @@ export default function AccountScreen() {
             </View>
           ) : null}
           {user.needsMobile ? <Row icon="call-outline" label="Add your mobile number" onPress={() => router.push('/auth/add-mobile')} /> : null}
+          {push.state === 'off' || push.state === 'blocked' ? (
+            <Row icon="notifications-off-outline" label={push.state === 'blocked' ? 'Turn on notifications in phone settings' : 'Turn on notifications'} onPress={push.enable} />
+          ) : null}
           {isBuyer(user) ? (
             <>
               <Row icon="person-outline" label="My profile" onPress={() => router.push('/profile')} />
@@ -104,6 +115,8 @@ export default function AccountScreen() {
             <>
               <Row icon="heart-outline" label="My favourites" onPress={() => router.push('/favorites')} />
               {subsOn ? <Row icon="people-outline" label="Leads & CRM" onPress={() => router.push('/crm')} /> : null}
+              <Row icon="add-circle-outline" label="Add a missing project" onPress={() => router.push('/cp-projects')} />
+              {showLand ? <Row icon="earth-outline" label="My land" onPress={() => router.push('/my-land')} /> : null}
             </>
           ) : null}
           {subscriber ? <Row icon="ribbon-outline" label="My subscription" onPress={() => router.push('/subscription')} /> : null}

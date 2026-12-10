@@ -9,7 +9,7 @@
 //      copy to clipboard, share, new-window links.
 //
 // Messages to the app are JSON strings: { type: 'shell' | 'download' | 'open' |
-// 'clipboard' | 'share' | 'boot' | 'error', ... } — see PanelWebView.tsx.
+// 'clipboard' | 'share' | 'boot' | 'nopay' | 'error', ... } — see PanelWebView.tsx.
 
 import { SESSION_COOKIE } from './session';
 
@@ -310,6 +310,18 @@ function addCss(){
   (document.head || document.documentElement).appendChild(st);
 }
 addCss(); document.addEventListener('DOMContentLoaded', addCss);
+
+// ---- no payments in the app (Google Play payments policy) ---------------
+// The website opens Razorpay Checkout as a script + iframe, which the app's
+// navigation filter can't stop on Android. Its loader uses window.Razorpay when
+// it is already there, so a locked stand-in means checkout never loads or opens.
+try {
+  var NoPay = function(){};
+  NoPay.prototype.open = function(){ post({ type: 'nopay' }); };
+  NoPay.prototype.on = function(){};
+  NoPay.prototype.close = function(){};
+  Object.defineProperty(window, 'Razorpay', { value: NoPay, writable: false, configurable: false });
+} catch (e) {}
 
 // ---- downloads (CSV exports, backups, map image) ------------------------
 function sendBlob(blob, name){

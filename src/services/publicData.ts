@@ -43,7 +43,7 @@ async function dbSelect<T>(op: DbOp, signal?: AbortSignal): Promise<T> {
 }
 
 // The live map's own column list (PIN_LIGHT_COLS), plus created_at for listings.
-const PIN_COLUMNS =
+export const PIN_COLUMNS =
   'id,number,lat,lng,title,type,status,price,description,updated_at,created_at,configuration,sqft,possession_timeline,launch_date,whats_available,highlighted,size,developer,location,key_usp,field_visibility,custom_fields,youtube_video_url,brochure_width,brochure_height,rera_number,image,brochure_image,brochure_url';
 
 const str = (v: unknown): string => (v == null ? '' : typeof v === 'string' ? v.trim() : String(v));
@@ -236,4 +236,31 @@ export async function fetchGreenByNumber(signal?: AbortSignal): Promise<Record<s
     for (const [k, v] of Object.entries(data as Row)) if (typeof v === 'string' && v.trim()) out[k] = v.trim();
   }
   return out;
+}
+
+/** Approximate (city-level) area of this phone's network — never an exact position. */
+export interface IpArea {
+  lat: number;
+  lng: number;
+  city: string;
+  /** Rough radius (km) the real position is likely within. */
+  accuracyKm: number;
+}
+
+/**
+ * The website's IP fallback (GET /api/geo/ip, 7 Dec 2026): used only when the person
+ * doesn't allow location (denied, blocked, unavailable or timed out). The server
+ * answers from its hosting platform's geolocation; no IP is stored. null = unknown.
+ */
+export async function fetchIpArea(signal?: AbortSignal): Promise<IpArea | null> {
+  try {
+    const r = await apiRequest<{ data?: { lat?: unknown; lng?: unknown; city?: unknown; accuracy_km?: unknown } | null }>('/api/geo/ip', { signal, timeoutMs: 8000 });
+    const d = r?.data;
+    const lat = Number(d?.lat);
+    const lng = Number(d?.lng);
+    if (!d || d.lat == null || d.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { lat, lng, city: typeof d.city === 'string' ? d.city.trim() : '', accuracyKm: Number(d.accuracy_km) || 25 };
+  } catch {
+    return null;
+  }
 }

@@ -60,6 +60,11 @@ export async function getQuickView(number: number): Promise<QuickView | null> {
       floorPlans: arr<string>(r.floorPlans).filter((x) => typeof x === 'string' && x),
       paymentPlan: s(r.paymentPlan),
       tour360: s(r.tour360),
+      paymentPlans: arr<{ type?: unknown; details?: unknown; image?: unknown }>(r.paymentPlans)
+        .filter((p) => p && typeof p === 'object')
+        .map((p) => ({ type: s(p.type), details: s(p.details), image: s(p.image) }))
+        .filter((p) => p.type || p.details || p.image),
+      paymentPlanTypes: arr<string>(r.paymentPlanTypes).filter((x) => typeof x === 'string' && x),
       facts: arr<{ k: string; v: string }>(r.facts).filter((f) => f && f.k && f.v),
       configs: arr<string>(r.configs).filter(Boolean),
       units: arr<UnitRow>(r.units).filter((u) => u && u.config),
@@ -74,12 +79,8 @@ export async function getQuickView(number: number): Promise<QuickView | null> {
   }
 }
 
-/**
- * A project's brochure (/api/brochure/<pin id>). Everyone may view it; approved
- * channel partners and staff may also download it (?download=1 — the server checks).
- */
-export const brochurePath = (pinId: string, download = false) =>
-  `/api/brochure/${encodeURIComponent(pinId)}${download ? '?download=1' : ''}`;
+/** A project's brochure (/api/brochure/<pin id>) — view only for everyone (the server refuses ?download=1). */
+export const brochurePath = (pinId: string) => `/api/brochure/${encodeURIComponent(pinId)}`;
 
 // ---- buyers: "What are you looking for?" (website: prefAsk on the live map) -----
 

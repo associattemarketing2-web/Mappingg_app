@@ -1,6 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
@@ -14,6 +13,7 @@ import { isFieldOn, shown, visibleCustomFields } from '@/lib/fieldVisibility';
 import { cardGreen } from '@/lib/green';
 import { withSqft } from '@/lib/unitKinds';
 import { useMapGreen } from '@/hooks/usePublicData';
+import { useMandate } from '@/hooks/usePartnerInfo';
 import { youtubeId } from '@/lib/youtube';
 import { withWidth } from '@/services/publicData';
 import type { Pin } from '@/types/models';
@@ -36,7 +36,6 @@ interface Props {
 
 export function PinSheet({ pin, onClose, onEnquire, onShare, compare, favorite, enquiring }: Props) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const prefAsk = usePrefAsk();
   // A project card opened on the map counts towards the buyer's "What are you looking for?" prompt.
   useEffect(() => prefAsk.noteProject(pin.id), [pin.id, prefAsk]);
@@ -44,6 +43,8 @@ export function PinSheet({ pin, onClose, onEnquire, onShare, compare, favorite, 
   // else its Projects Intake record — one small request, made when a card first opens.
   const greenQ = useMapGreen(true);
   const green = cardGreen(pin, greenQ.data);
+  // Mandate company under the green row (website 1 Dec 2026) — channel partners, developers and staff only.
+  const mandate = useMandate(pin.id);
   const configValue = [pin.configuration, withSqft(pin.sqft)].filter(Boolean).join(' · ');
   const upcoming = pin.status === 'upcoming';
   const possession = upcoming ? (pin.launchDate ? `Launching: ${pin.launchDate}` : '') : pin.possessionTimeline ? `Possession: ${pin.possessionTimeline}` : '';
@@ -87,6 +88,14 @@ export function PinSheet({ pin, onClose, onEnquire, onShare, compare, favorite, 
                 </Text>
               </View>
             ) : null}
+            {mandate ? (
+              <View style={styles.green} accessibilityLabel={`Mandate: ${mandate}`}>
+                <Ionicons name="briefcase-outline" size={14} color={colors.park} />
+                <Text style={styles.greenText} numberOfLines={2}>
+                  Mandate: {mandate}
+                </Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -124,9 +133,6 @@ export function PinSheet({ pin, onClose, onEnquire, onShare, compare, favorite, 
           <Action icon="logo-whatsapp" label="WhatsApp" color={colors.whatsapp} onPress={() => openUrl(whatsappProjectUrl(pin.title))} />
         ) : null}
         <Action icon="share-social-outline" label="Share" onPress={() => onShare(pin)} />
-        {pin.hasBrochure ? (
-          <Action icon="document-text-outline" label="Brochure" onPress={() => router.push({ pathname: '/brochure/[id]', params: { id: pin.id, title: pin.title } })} />
-        ) : null}
         {compare ? <Action icon={compare.on ? 'git-compare' : 'git-compare-outline'} label={compare.on ? 'Added' : 'Compare'} active={compare.on} onPress={compare.toggle} /> : null}
         {favorite ? <Action icon={favorite.on ? 'heart' : 'heart-outline'} label={favorite.on ? 'Saved' : 'Favourite'} active={favorite.on} onPress={favorite.toggle} /> : null}
       </View>

@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { TextField } from '@/components/ui/TextField';
 import { colors, fonts, radius } from '@/constants/theme';
 import { usePins } from '@/hooks/usePublicData';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { dayOptions, isoToLocal, localToIso, TIME_OPTIONS } from '@/lib/dates';
 import { openUrl } from '@/lib/openLink';
 import { shareTextFile } from '@/lib/shareFile';
@@ -44,6 +45,7 @@ export default function CrmScreen() {
   const leadsQ = useQuery({ queryKey: ['cp', 'leads', archived], queryFn: () => getCpLeads(archived), enabled });
   const outlookQ = useQuery({ queryKey: ['cp', 'future-price'], queryFn: getFuturePrices, enabled, retry: false });
   const pinsQ = usePins();
+  const pull = usePullToRefresh(() => qc.invalidateQueries({ queryKey: ['cp'] }));
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
   const [form, setForm] = useState(empty);
   const [adding, setAdding] = useState(false);
@@ -133,7 +135,7 @@ export default function CrmScreen() {
   const outlook = outlookQ.data;
 
   return (
-    <Screen background={colors.land} onRefresh={reload} refreshing={leadsQ.isRefetching}>
+    <Screen background={colors.land} onRefresh={pull.onRefresh} refreshing={pull.refreshing}>
       <View style={subStyles.stack}>
         <Text style={subStyles.muted}>Your own client leads — private to you. Nothing here is shared with other partners or developers.</Text>
         {locked ? (

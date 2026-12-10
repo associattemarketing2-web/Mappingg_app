@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { colors, fonts, radius } from '@/constants/theme';
 import { isDeveloper, useAuth } from '@/providers/AuthProvider';
 import { getNotifications, markNotificationsRead } from '@/services/account';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
 /** A developer's review notifications (website: the dashboard's notification bell). */
 export default function NotificationsScreen() {
@@ -13,6 +14,7 @@ export default function NotificationsScreen() {
   const { user, status } = useAuth();
   const enabled = status === 'signedIn' && isDeveloper(user);
   const q = useQuery({ queryKey: ['me', 'notifications'], queryFn: getNotifications, enabled });
+  const pull = usePullToRefresh(q.refetch);
 
   // Opening the list marks everything read (same as opening the bell).
   useEffect(() => {
@@ -32,8 +34,8 @@ export default function NotificationsScreen() {
       data={q.data.items}
       keyExtractor={(i) => i.id}
       contentContainerStyle={styles.list}
-      refreshing={q.isRefetching}
-      onRefresh={() => void q.refetch()}
+      refreshing={pull.refreshing}
+      onRefresh={pull.onRefresh}
       ListHeaderComponent={
         <Text style={styles.counts}>
           {q.data.counts.approved} approved · {q.data.counts.pending} pending · {q.data.counts.rejected} not approved

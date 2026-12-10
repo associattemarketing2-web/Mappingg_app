@@ -18,7 +18,7 @@
 | Legend | ✅ |
 | Zoom +/- , sticky WhatsApp & Call buttons | ✅ |
 | Project card (logo, name, developer, location, status, type, RERA, configuration, price, possession/launch, USP, custom fields, video/brochure, actions) honouring “Public Card Visibility” | ✅ bottom sheet |
-| Project video autoplays (muted) in the card | ◐ YouTube thumbnail; tap opens YouTube (no embedded player) |
+| Project video autoplays (muted) in the card | ✅ inline YouTube player, muted autoplay and loop (`src/components/YouTubePlayer.tsx`); falls back to the thumbnail + "Open in YouTube" if the player can't load |
 | Enquire now — signed-in one-tap lead + details panel | ✅ → project page with “Enquiry sent / already enquired” note |
 | Enquiry form for guests on the map | ◐ guests see the live map (front page + full map) with 3 free pins and 3 free project views, then a sign-up popup (`src/providers/GuestGateProvider.tsx`); guests enquire via the contact form |
 | Share | ✅ native share sheet (link to the public project page) |
@@ -138,3 +138,31 @@ New native modules: `react-native-razorpay`, `expo-print` — a new build (APK /
 | Super admin: HR & Attendance, Event registrations, WhatsApp Inbox, Pins Data, grouped nav | ✅ automatic (website panel); new tab icons / short labels; camera allowed in the panel for the HR check-in selfie (new build needed) |
 | `/api/db`: internal pin fields hidden from the public, operator filters refused | ✅ no change needed — the app never used them (checked live) |
 | Event page `/event`, app-launch banner, SEO / performance work, WhatsApp bot, DB guard, salary slips | ❌ website / back-office only |
+
+## Website changes of 26 Nov – 9 Dec 2026, synced on 9 Dec 2026
+
+| Website change | App |
+|---|---|
+| Explore more (2–3 Dec): Payment Plan (with its types, “CLP · 20:80”, and plan images), Floor Plans, Brochure — for everyone, view only; nothing uploaded → “on request”; no 360° tile | ✅ project page tiles + “on request” line; payment-plan images open like floor plans; “on request” taps ask the team on WhatsApp; the 360° tile stays only for projects that have a tour |
+| Brochures view only for everyone; `/api/brochure?download=1` refused (2 Dec) | ✅ Download button removed from the brochure viewer |
+| “View brochure” removed from the map pin card (2 Dec) | ✅ removed from `PinSheet` (still in Explore more and the project actions) |
+| Mandate company on the card and details (1 Dec), hidden from buyers / visitors via `GET /api/map/mandates` (8 Dec) | ✅ `useMandate` — channel partners, developers, staff only: card row + project chip |
+| Site sourcing manager for approved channel partners (`GET /api/sourcing-contact`), name + Call only (1–2 Dec) | ✅ project page box after Explore more |
+| Channel partners: “Add a missing project” (`/api/my/cp-projects`) | ✅ `src/app/cp-projects.tsx`, Account → Add a missing project |
+| Channel partners: “My land” (`/api/my/lands`, needs “Can add land” from the super admin) | ✅ `src/app/my-land.tsx` — list, add, edit (back to approval), request delete; shown when allowed or when land exists |
+| Developer projects: “changes waiting for approval” / “last changes not approved” notes | ✅ My projects |
+| “MahaRERA agent no.” → “RERA no.” | ✅ sign-up, contact hint |
+| Channel partner “Know more” no longer a sales lead (`lead:false, partner:true`) | ✅ no change needed — the app shows “Enquiry sent” only when `lead` is true |
+| Approved land shown on the live map as “Land Parcel” pins | ✅ automatic (same `/api/db` pins; land logos are relative paths the app already resolves; listings keep only property projects) |
+| Admin: Approvals, Land, Channel partners tabs; employee publish access; date filters; buyer-lead assignment; team activity log; HR | ✅ automatic (website panel in the app); tab icons/short labels added |
+| Developer panel: Land tab | ✅ automatic (panel); icon added |
+| Map search by developer | ✅ already in the app (`src/lib/search.ts`) |
+| Map: location prompt first, IP-area fallback (`/api/geo/ip`); blurred loading overlay; batched markers; local Leaflet | ❌ not ported — web map behaviour; the app uses the phone's own location permission and native MapLibre layers |
+| Web push, PWA install prompt, `/event`, blog, `/s/` WhatsApp share pages, security / rate-limit hardening, gitleaks | ❌ website / back-office only (rate-limit replies already show as “Too many attempts”) |
+
+## Mobile app → website (9 Dec 2026)
+
+| App | Website |
+|---|---|
+| ♡ on project screens, saved to the account (`/api/my/favorites`) | ✅ `components/FavoriteButton.tsx` on every `/projects/[slug]` page — buyers and channel partners save/remove; visitors are asked to sign in; developers/staff don't see it. Same list as the map card heart and the app |
+| “Saved” tab | ✅ existing `/dashboard/<buyer|agent>/favorites` page, now linked from the button (“My favourites”) and the header menu |

@@ -83,9 +83,14 @@ export default function SiteVisitScreen() {
         router.back();
         return;
       }
-      router.dismissTo({
-        pathname: '/project/[slug]',
-        params: { slug: String(slug), enquiry: 'visit', via: d.whatsapp || '', visit: visitLabel(date, time) },
+      router.replace({
+        pathname: '/thank-you',
+        params: {
+          kind: 'visit',
+          name: d.name || '',
+          detail: `${visitLabel(date, time)} at ${String(title || 'the project')}. Our team will confirm your visit${d.whatsapp ? ` on WhatsApp (${d.whatsapp})` : ' by email'}.`,
+          back: String(slug),
+        },
       });
       prefAsk.maybeAsk(1500);
     } catch (e) {

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Location from 'expo-location';
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
@@ -28,7 +28,9 @@ import { awaitingApproval, isBuyer, panelOf, useAuth } from '@/providers/AuthPro
 import { useGuestGate } from '@/providers/GuestGateProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { siteMode } from '@/lib/siteMode';
-import { hasCoords } from '@/services/publicData';
+import { fetchIpArea, hasCoords } from '@/services/publicData';
+import { cityFrom } from '@/lib/city';
+import { cityOf } from '@/lib/entities';
 import type { AreaBoundary, InfraMarker, Pin, Road } from '@/types/models';
 import type { Basemap, LiveMapHandle } from '@/components/map/LiveMap';
 
@@ -41,6 +43,8 @@ const LiveMap: LiveMapComponent | null = nativeMapAvailable
 
 const NEAR_ME_KM = 6;
 const LOCATION_TIMEOUT_MS = 15_000;
+/** Network (IP) area: projects within this distance of its centre (website: MG_IP_NEAR_KM). */
+const IP_NEAR_KM = 25;
 
 export default function MapScreen() {
   const { status, user, signOut } = useAuth();
@@ -126,6 +130,33 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
     [allPins, pulse, toast],
   );
 
+  /**
+   * Location not allowed (denied, blocked, unavailable, timed out): show the projects
+   * around the approximate area of the phone's network, else that city's — the
+   * website's fallback (/api/geo/ip). No "you are here" dot: it is city-level only.
+   * Falls back to the full map when the area is unknown or has no projects.
+   */
+  const showIpArea = useCallback(async () => {
+    const area = await fetchIpArea();
+    if (area) {
+      const projects = allPins.filter((p) => p.isProject);
+      let list = area.accuracyKm <= 60 ? projects.filter((p) => haversineKm(area.lat, area.lng, p.lat, p.lng) <= Math.max(IP_NEAR_KM, area.accuracyKm)) : [];
+      if (!list.length && area.city) {
+        const key = cityFrom(area.city, area.lat, area.lng);
+        list = projects.filter((p) => cityOf(p) === key);
+      }
+      const b = list.length ? boundsOf(list) : null;
+      if (b) {
+        setVisibleIds(null);
+        setSearchStatus(null);
+        map.current?.fitBounds(b, 60);
+        toast(`📍 ${list.length} project${list.length > 1 ? 's' : ''} around ${area.city || 'your area'} — approximate, from your network`);
+        return;
+      }
+    }
+    fitFullMap();
+  }, [allPins, fitFullMap, toast]);
+
   const locatingRef = useRef(false);
   const locate = useCallback(
     async (opts: { silent: boolean; ask: boolean }) => {
@@ -142,11 +173,9 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
                 { text: 'Not now', style: 'cancel' },
                 { text: 'Open settings', onPress: () => void Linking.openSettings().catch(() => undefined) },
               ]);
-            } else {
-              toast('📍 Location unavailable — showing full map');
             }
           }
-          fitFullMap();
+          await showIpArea();
           return;
         }
         setLocating(true);
@@ -156,14 +185,13 @@ export function LiveMapScreen({ onBack }: { onBack?: () => void }) {
           (await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), LOCATION_TIMEOUT_MS));
         showNearMe(pos.coords.latitude, pos.coords.longitude);
       } catch {
-        if (!opts.silent) toast('📍 Location unavailable — showing full map');
-        fitFullMap();
+        await showIpArea();
       } finally {
         locatingRef.current = false;
         setLocating(false);
       }
     },
-    [fitFullMap, showNearMe, toast],
+    [showIpArea, showNearMe],
   );
 
   const openPin = useCallback(

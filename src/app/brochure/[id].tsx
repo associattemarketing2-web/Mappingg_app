@@ -1,24 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
-import { File, Paths } from 'expo-file-system';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import * as Sharing from 'expo-sharing';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { useMemo } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { apiUrl, config } from '@/constants/config';
-import { colors, TOUCH } from '@/constants/theme';
-import { SESSION_COOKIE } from '@/lib/session';
-import { isAgent, isStaff, useAuth } from '@/providers/AuthProvider';
-import { usePlanGate } from '@/providers/PlanGateProvider';
-import { useToast } from '@/providers/ToastProvider';
 import { brochurePath } from '@/services/account';
-import { apiRequest } from '@/services/api/client';
-import { errorMessage } from '@/services/api/errors';
 
 // "View brochure" — the website's brochure viewer (live map): the brochure
 // (PDF or image, /api/brochure/<pin id>) is drawn page by page with pdf.js,
-// with no PDF toolbar and no long-press "Save image". Approved channel
-// partners and staff also get Download (?download=1 — the server re-checks).
+// with no PDF toolbar and no long-press "Save image". View only for everyone
+// (website 2 Dec 2026: nobody downloads brochures, channel partners included).
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
@@ -53,53 +43,11 @@ canvas,img{display:block;width:100%;height:auto;margin:0 0 8px;background:#fff;p
 
 export default function BrochureScreen() {
   const { id = '', title = '' } = useLocalSearchParams<{ id: string; title?: string }>();
-  const { user, sessionToken } = useAuth();
-  const toast = useToast();
-  const planGate = usePlanGate();
-  const [saving, setSaving] = useState(false);
-  const canDownload = isStaff(user) || (isAgent(user) && !!user?.verified);
   const html = useMemo(() => viewerHtml(apiUrl(brochurePath(String(id)))), [id]);
-
-  const download = async () => {
-    if (saving) return;
-    setSaving(true);
-    try {
-      const token = sessionToken();
-      const base = String(title || 'project').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'project';
-      const dest = new File(Paths.cache, `${Date.now()}-${base}-brochure`);
-      const file = await File.downloadFileAsync(apiUrl(brochurePath(String(id), true)), dest, {
-        headers: token ? { Cookie: `${SESSION_COOKIE}=${token}` } : {},
-      });
-      const mime = file.type || 'application/pdf';
-      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: `${title || 'Project'} brochure` });
-      else toast('Brochure saved.');
-    } catch {
-      // Refused by the plan (website: cp_brochure_access → 402)? Ask the server why.
-      await apiRequest(brochurePath(String(id), true), { auth: true, text: true }).then(
-        () => toast('Could not download the brochure. Please try again.'),
-        (e) => {
-          if (!planGate.handle(e, String(title || '') || 'Brochure download')) toast(errorMessage(e));
-        },
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <View style={styles.root}>
-      <Stack.Screen
-        options={{
-          title: title ? `${title} brochure` : 'Brochure',
-          headerRight: canDownload
-            ? () => (
-                <Pressable onPress={() => void download()} accessibilityRole="button" accessibilityLabel="Download brochure" hitSlop={8} style={styles.dl}>
-                  {saving ? <ActivityIndicator color={colors.forest} /> : <Ionicons name="download-outline" size={22} color={colors.forest} />}
-                </Pressable>
-              )
-            : undefined,
-        }}
-      />
+      <Stack.Screen options={{ title: title ? `${title} brochure` : 'Brochure' }} />
       <WebView
         originWhitelist={['*']}
         source={{ html, baseUrl: config.apiBaseUrl }}
@@ -116,5 +64,4 @@ export default function BrochureScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#2b2b2b' },
-  dl: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
 });

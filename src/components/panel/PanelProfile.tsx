@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import ExpoConstants from 'expo-constants';
 import { Image } from 'expo-image';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';

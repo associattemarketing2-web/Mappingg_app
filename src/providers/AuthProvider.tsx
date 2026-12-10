@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { isTokenExpired } from '@/lib/session';
+import { clearAccountQueries } from '@/services/accountCache';
 import { setSessionBridge } from '@/services/api/client';
 import { isApiError } from '@/services/api/errors';
 import * as auth from '@/services/auth';
@@ -44,12 +45,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const dropSession = useCallback(
     async (ended: boolean) => {
       tokenRef.current = null;
+      // Before anything re-renders: the next person on this phone never sees this account's data.
+      clearAccountQueries(queryClient);
       await store.clearSession();
       setUserState(null);
       setStatus('signedOut');
       setOffline(false);
       setSessionEnded(ended);
-      queryClient.removeQueries({ queryKey: ['me'] });
     },
     [queryClient],
   );
@@ -158,7 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(full);
       setStatus('signedIn');
       setOffline(false);
-      queryClient.removeQueries({ queryKey: ['me'] });
+      clearAccountQueries(queryClient);
       return full;
     },
     [queryClient, setUser],
@@ -186,6 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = useCallback(
     async (input: auth.SignupInput) => {
       const { token, user: u } = await auth.signup(input);
+      clearAccountQueries(queryClient);
       tokenRef.current = token;
       await store.saveToken(token);
       setSessionEnded(false);
@@ -194,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus('signedIn');
       return full;
     },
-    [setUser],
+    [queryClient, setUser],
   );
 
   const signOut = useCallback(async () => {

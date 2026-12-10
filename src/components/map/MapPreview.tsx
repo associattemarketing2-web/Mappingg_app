@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { forwardRef, useCallback, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
@@ -9,7 +9,7 @@ import { colors, fonts, radius, shadow, type } from '@/constants/theme';
 import { withTimeout } from '@/lib/async';
 import { boundsOf } from '@/lib/geo';
 import { shown } from '@/lib/fieldVisibility';
-import { withWidth } from '@/services/publicData';
+import { fetchIpArea, withWidth } from '@/services/publicData';
 import type { Pin } from '@/types/models';
 import type { LiveMapHandle } from './LiveMap';
 import { nativeMapAvailable } from './nativeMap';
@@ -100,8 +100,14 @@ export function MapPreview({
     if (locating) return;
     setLocating(true);
     const here = await locateMe();
+    if (!here) {
+      // Location not allowed: the approximate area of the phone's network (city-level, no "you are here" dot).
+      const area = await fetchIpArea();
+      setLocating(false);
+      if (area) map.current?.flyTo(area.lat, area.lng, 11);
+      return;
+    }
     setLocating(false);
-    if (!here) return; // location unavailable: keep the current view
     setMe(here);
     map.current?.flyTo(here.lat, here.lng, 13);
   };

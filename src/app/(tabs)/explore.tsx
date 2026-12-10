@@ -11,13 +11,15 @@ import { cityOf, cityGroups, developerGroups, localityGroups, statusGroups, type
 import { CITY_LABELS, type CityKey } from '@/lib/city';
 import { fuzzyMatch } from '@/lib/fuzzy';
 import { useDeveloperLogos, useProjects } from '@/hooks/usePublicData';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
 type Tab = 'localities' | 'developers' | 'more';
 
 /** Cities, localities, developers, statuses and property types — the website's hub pages. */
 export default function ExploreScreen() {
   const router = useRouter();
-  const { projects, isPending, isError, error, refetch, isRefetching } = useProjects();
+  const { projects, isPending, isError, error, refetch } = useProjects();
+  const pull = usePullToRefresh(refetch);
   const logos = useDeveloperLogos();
   // `?tab=developers` (home page's "By Developer") opens that tab.
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -61,7 +63,7 @@ export default function ExploreScreen() {
   }
 
   return (
-    <Screen refreshing={isRefetching} onRefresh={() => void refetch()} background={colors.land}>
+    <Screen refreshing={pull.refreshing} onRefresh={pull.onRefresh} background={colors.land}>
       <View style={styles.cities}>
         {groups.cities.map((c) => (
           <Pressable key={c.slug} onPress={() => open(c)} style={styles.city} accessibilityRole="button" accessibilityLabel={`${c.label}, ${c.count} projects`}>

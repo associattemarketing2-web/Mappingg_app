@@ -167,6 +167,10 @@ export interface QuickView {
   floorPlans: string[];
   paymentPlan: string;
   tour360: string;
+  /** Payment plans the project offers (type, details, image) — website 3 Dec 2026. Older servers omit it. */
+  paymentPlans?: { type: string; details: string; image: string }[];
+  /** Just the plan types, for the short "CLP · 20:80" line. */
+  paymentPlanTypes?: string[];
   facts: { k: string; v: string }[];
   configs: string[];
   units: UnitRow[];
@@ -202,6 +206,8 @@ export interface DeveloperProject {
   reviewed_at: string;
   delete_requested: boolean;
   delete_note: string;
+  /** An edit is waiting for approval; the map still shows the approved version (website 8 Dec 2026). */
+  live_while_review?: boolean;
 }
 
 export interface DeveloperNotification {

@@ -1,5 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
+import Ionicons from '@expo/vector-icons/Ionicons';
+// One import per weight: the package's main file requires all 18 Inter files, and every
+// file it requires ships in the app (~4.5 MB of weights the app never uses).
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,6 +17,7 @@ import { AuthProvider } from '@/providers/AuthProvider';
 import { GuestGateProvider } from '@/providers/GuestGateProvider';
 import { PlanGateProvider } from '@/providers/PlanGateProvider';
 import { PrefAskProvider } from '@/providers/PrefAskProvider';
+import { PushProvider } from '@/providers/PushProvider';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
 
@@ -46,6 +53,7 @@ export default function RootLayout() {
             <GuestGateProvider>
             <PrefAskProvider>
             <PlanGateProvider>
+            <PushProvider>
               <StatusBar style="dark" />
               <Stack
                 screenOptions={{
@@ -80,10 +88,14 @@ export default function RootLayout() {
                 <Stack.Screen name="subscription/index" options={{ title: 'My subscription' }} />
                 <Stack.Screen name="subscription/invoice/[id]" options={{ title: 'Invoice' }} />
                 <Stack.Screen name="crm" options={{ title: 'Leads & CRM' }} />
+                <Stack.Screen name="cp-projects" options={{ title: 'Missing projects' }} />
+                <Stack.Screen name="my-land" options={{ title: 'My land' }} />
+                <Stack.Screen name="thank-you" options={{ title: 'Thank you' }} />
                 <Stack.Screen name="premium" options={{ title: 'Premium tools' }} />
                 <Stack.Screen name="delete-account" options={{ title: 'Delete account', presentation: 'modal' }} />
                 <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
               </Stack>
+            </PushProvider>
             </PlanGateProvider>
             </PrefAskProvider>
             </GuestGateProvider>

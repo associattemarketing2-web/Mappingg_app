@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { colors, fonts } from '@/constants/theme';
 import { awaitingApproval, useAuth } from '@/providers/AuthProvider';
 import { errorMessage } from '@/services/api/errors';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import {
   ACTION_LABEL,
   CATEGORY_LABEL,
@@ -59,6 +60,7 @@ export default function SubscriptionScreen() {
   }, [notices.data]);
 
   const reload = () => void qc.invalidateQueries({ queryKey: ['sub'] });
+  const pull = usePullToRefresh(() => qc.invalidateQueries({ queryKey: ['sub'] }));
 
   async function act(fn: () => Promise<unknown>, ok: string) {
     setBusy(true);
@@ -109,7 +111,7 @@ export default function SubscriptionScreen() {
     ]);
 
   return (
-    <Screen background={colors.land} onRefresh={reload} refreshing={me.isRefetching}>
+    <Screen background={colors.land} onRefresh={pull.onRefresh} refreshing={pull.refreshing}>
       <View style={subStyles.stack}>
         {paidActive && sub!.effective_status === 'PAST_DUE' ? (
           <Alert tone="bad" icon="alert-circle">

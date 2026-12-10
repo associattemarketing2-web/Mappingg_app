@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -33,7 +33,9 @@ import { YouTubePlayer } from '@/components/YouTubePlayer';
 import { findPinBySlug, usePins, useQuickView } from '@/hooks/usePublicData';
 import { projectShareUrl, useProjectActions } from '@/hooks/useProjectActions';
 import { useLike } from '@/hooks/useLike';
+import { useMandate, useSourcingContact } from '@/hooks/usePartnerInfo';
 import { useCompare } from '@/hooks/useSavedList';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { isBuyer, useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { hasCoords, withWidth } from '@/services/publicData';
@@ -59,6 +61,7 @@ export default function ProjectScreen() {
   const { slug = '', enquiry, via, visit } = useLocalSearchParams<{ slug: string; enquiry?: string; via?: string; visit?: string }>();
   const router = useRouter();
   const pinsQ = usePins();
+  const pull = usePullToRefresh(pinsQ.refetch);
   const pin = findPinBySlug(pinsQ.data, String(slug));
 
   if (pinsQ.isPending) return <LoadingState />;
@@ -71,7 +74,7 @@ export default function ProjectScreen() {
       </>
     );
   }
-  return <ProjectBody pin={pin} all={pinsQ.data || []} enquiry={enquiry} via={via} visit={visit} refreshing={pinsQ.isRefetching} onRefresh={() => void pinsQ.refetch()} />;
+  return <ProjectBody pin={pin} all={pinsQ.data || []} enquiry={enquiry} via={via} visit={visit} refreshing={pull.refreshing} onRefresh={pull.onRefresh} />;
 }
 
 function ProjectBody({
@@ -116,30 +119,47 @@ function ProjectBody({
   });
   const hasSize = sizeTiles.some((t) => t.v);
   const brochureFile = qv?.brochure ? abs(qv.brochure) : '';
-  const explore: { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; onPress(): void }[] = [
+  // Explore more (website 2–3 Dec 2026): Payment Plan, Floor Plans and Brochure for everyone,
+  // view only; a tile with nothing uploaded reads "on request" (here it asks the team on WhatsApp).
+  const openFiles = (title: string, files: { label: string; url: string }[]) => {
+    if (files.length === 1) return void WebBrowser.openBrowserAsync(files[0]!.url).catch(() => openUrl(files[0]!.url));
+    Alert.alert(title, undefined, [
+      ...files.slice(0, 8).map((f) => ({ text: f.label, onPress: () => void WebBrowser.openBrowserAsync(f.url).catch(() => openUrl(f.url)) })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+  };
+  const planTypes = qv?.paymentPlanTypes?.length ? qv.paymentPlanTypes : [...new Set((qv?.paymentPlans || []).map((p) => p.type).filter(Boolean))];
+  const planImages = (qv?.paymentPlans || []).filter((p) => p.image).map((p, i) => ({ label: p.type ? `Payment Plan · ${p.type}` : `Payment plan ${i + 1}`, url: abs(p.image) }));
+  const planFile = qv?.paymentPlan ? abs(qv.paymentPlan) : '';
+  const floorPlans = (qv?.floorPlans || []).map(abs).filter(Boolean);
+  const hasBrochure = pin.hasBrochure || !!brochureFile;
+  const explore: { key: string; label: string; sub?: string; icon: keyof typeof Ionicons.glyphMap; onPress(): void }[] = [
     {
       key: 'payment',
-      label: 'Payment plan',
+      label: 'Payment Plan',
+      // "CLP · 20:80"; with no image: "20:80 · on request" / "on request".
+      sub: [planTypes.join(' · '), planImages.length || planFile ? '' : 'on request'].filter(Boolean).join(' · '),
       icon: 'card-outline',
-      onPress: () => void openUrl(qv?.paymentPlan ? abs(qv.paymentPlan) : askOnWhatsApp(`Hi, please share the payment plan of ${pin.title}`)),
+      onPress: () => {
+        if (planImages.length) return openFiles('Payment Plan', planImages);
+        if (planFile) return openFiles('Payment Plan', [{ label: 'Payment Plan', url: planFile }]);
+        void openUrl(askOnWhatsApp(`Hi, please share the payment plan of ${pin.title}`));
+      },
     },
     {
       key: 'floor',
-      label: qv?.floorPlans.length && qv.floorPlans.length > 1 ? `Floor plans (${qv.floorPlans.length})` : 'Floor plans',
+      label: floorPlans.length > 1 ? `Floor Plans (${floorPlans.length})` : 'Floor Plans',
+      sub: floorPlans.length ? undefined : 'on request',
       icon: 'grid-outline',
       onPress: () => {
-        const plans = (qv?.floorPlans || []).map(abs);
-        if (!plans.length) return void openUrl(askOnWhatsApp(`Hi, please share the floor plans of ${pin.title}`));
-        if (plans.length === 1) return void WebBrowser.openBrowserAsync(plans[0]!).catch(() => openUrl(plans[0]!));
-        Alert.alert('Floor plans', undefined, [
-          ...plans.slice(0, 8).map((u, i) => ({ text: `Floor plan ${i + 1}`, onPress: () => void WebBrowser.openBrowserAsync(u).catch(() => openUrl(u)) })),
-          { text: 'Cancel', style: 'cancel' as const },
-        ]);
+        if (!floorPlans.length) return void openUrl(askOnWhatsApp(`Hi, please share the floor plans of ${pin.title}`));
+        openFiles('Floor Plans', floorPlans.map((url, i) => ({ label: `Floor plan ${i + 1}`, url })));
       },
     },
     {
       key: 'brochure',
       label: 'Brochure',
+      sub: hasBrochure ? undefined : 'on request',
       icon: 'document-text-outline',
       onPress: () => {
         if (pin.hasBrochure) return router.push({ pathname: '/brochure/[id]', params: { id: pin.id, title: pin.title } });
@@ -147,14 +167,13 @@ function ProjectBody({
         void openUrl(askOnWhatsApp(`Hi, please share the brochure of ${pin.title}`));
       },
     },
-    {
-      key: 'tour',
-      label: '360° tour',
-      icon: 'cube-outline',
-      onPress: () =>
-        qv?.tour360 ? void WebBrowser.openBrowserAsync(qv.tour360).catch(() => openUrl(qv.tour360)) : void openUrl(askOnWhatsApp(`Hi, please share the 360° tour of ${pin.title}`)),
-    },
+    // The website's details panel dropped the 360° tile (2 Dec 2026); a project that has a tour keeps it here.
+    ...(qv?.tour360
+      ? [{ key: 'tour', label: '360° tour', icon: 'cube-outline' as const, onPress: () => void WebBrowser.openBrowserAsync(qv.tour360).catch(() => openUrl(qv.tour360)) }]
+      : []),
   ];
+  const mandate = useMandate(pin.id);
+  const sourcing = useSourcingContact(pin.number);
 
   const copyLink = async () => {
     if (await copyText(projectShareUrl(pin))) toast('Link copied');
@@ -250,6 +269,7 @@ function ProjectBody({
       <View style={styles.chips}>
         {isFieldOn(pin, 'status') ? <StatusBadge status={pin.status} label={mapStatusLabel(pin.status)} /> : null}
         {shown(pin, 'type', pin.type) ? <Chip text={pin.type} /> : null}
+        {mandate ? <Chip text={`Mandate: ${mandate}`} /> : null}
       </View>
       <View style={styles.meta}>
         {shown(pin, 'developer', pin.developer) ? <Text style={styles.metaText}>🏢 {pin.developer}</Text> : null}
@@ -420,8 +440,28 @@ function ProjectBody({
                 <Text style={styles.exploreText} numberOfLines={1}>
                   {x.label}
                 </Text>
+                {x.sub ? (
+                  <Text style={styles.exploreSub} numberOfLines={1}>
+                    {x.sub}
+                  </Text>
+                ) : null}
               </Pressable>
             ))}
+          </View>
+        </Section>
+      ) : null}
+
+      {sourcing ? (
+        // Approved channel partners: the project's site sourcing manager — name and one Call button (website 2 Dec 2026).
+        <Section title="Site sourcing manager">
+          <View style={styles.sourcing}>
+            <Ionicons name="person-circle-outline" size={30} color={colors.forest} />
+            <Text style={styles.sourcingName} numberOfLines={2}>
+              {sourcing.name || 'Sourcing manager'}
+            </Text>
+            {sourcing.phone ? (
+              <Button title="Call" icon="call" compact onPress={() => void openUrl(`tel:${sourcing.phone.replace(/[^\d+]/g, '')}`)} accessibilityLabel={`Call ${sourcing.name || 'the sourcing manager'}`} />
+            ) : null}
           </View>
         </Section>
       ) : null}
@@ -601,6 +641,9 @@ const styles = StyleSheet.create({
   exploreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   explore: { flexGrow: 1, flexBasis: '45%', minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff' },
   exploreText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },
+  exploreSub: { fontFamily: fonts.regular, fontSize: 11, color: colors.muted, paddingHorizontal: 6 },
+  sourcing: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff' },
+  sourcingName: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
   faq: { borderBottomWidth: 1, borderBottomColor: colors.line, paddingBottom: 8 },
   faqQ: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 10 },
   faqQText: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
